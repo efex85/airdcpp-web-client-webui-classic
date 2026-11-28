@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { AdlSearch, FilelistItem } from '../src/api/types';
+import type { AdlSearch, AdlStatus, FilelistItem } from '../src/api/types';
 import {
+  adlStatusLine,
   downloadName,
   insertRow,
   isResultFolder,
@@ -122,5 +123,49 @@ describe('results in a file list', () => {
     expect(tree.has('/<<<Zed>>>/Found/')).toBe(false);
     expect(tree.has('/<<<Zed>>>/Found/Sample/')).toBe(false);
     expect(tree.get('/Music/')?.children).toEqual(['/Music/Album/']);
+  });
+});
+
+describe('the ADL status of a file list', () => {
+  const line = (id: AdlStatus['id'], changes: Partial<AdlStatus> = {}, state = 'loaded', partial = false) =>
+    adlStatusLine({
+      adl_status: { id, run: 0, files: 0, directories: 0, error: '', ...changes },
+      state: { id: state, str: state === 'loaded' ? 'Loaded' : 'Download pending' },
+      partial_list: partial,
+    });
+
+  it('says nothing for a list that isn\u2019t matched', () => {
+    const list = { state: { id: 'loaded', str: 'Loaded' }, partial_list: false };
+    expect(adlStatusLine(list)).toBeNull();
+    expect(adlStatusLine({ ...list, adl_status: null })).toBeNull();
+  });
+
+  it('shows each step as busy', () => {
+    expect(line('waiting', {}, 'loaded', true)).toEqual({ kind: 'busy', text: 'ADL Search: getting the full file list…' });
+    expect(line('waiting')).toEqual({ kind: 'busy', text: 'ADL Search: starting…' });
+    expect(line('waiting', {}, 'download_pending', true)).toEqual({
+      kind: 'busy',
+      text: 'ADL Search: waiting for the full file list – Download pending',
+    });
+    expect(line('reading')).toEqual({ kind: 'busy', text: 'ADL Search: reading the file list…' });
+    expect(line('matching')).toEqual({ kind: 'busy', text: 'ADL Search: matching…' });
+  });
+
+  it('points out a download of the list that has failed for now', () => {
+    expect(line('waiting', {}, 'download_failed', true)?.kind).toBe('problem');
+  });
+
+  it('counts what was found', () => {
+    const found = (files: number, directories: number) => line('matched', { files, directories })?.text;
+    expect(found(0, 0)).toBe('ADL Search done: nothing matched');
+    expect(found(1, 0)).toBe('ADL Search done: 1 file in the results at the top of the list');
+    expect(found(0, 2)).toBe('ADL Search done: 2 folders in the results at the top of the list');
+    expect(found(3, 1)).toBe('ADL Search done: 3 files and 1 folder in the results at the top of the list');
+    expect(line('matched')?.kind).toBe('done');
+  });
+
+  it('tells why it failed', () => {
+    expect(line('failed', { error: 'Out of memory' })).toEqual({ kind: 'failed', text: 'ADL Search failed: Out of memory' });
+    expect(line('failed')?.text).toBe('ADL Search failed');
   });
 });

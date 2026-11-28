@@ -65,22 +65,21 @@ changed, depends on the permissions of the web user.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
-- On larger screens the **title bar** at the top names the window that is shown, as the Windows client does. For a
-  hub it is described under [Hub title and topic](#hub-title-and-topic).
 
-## Hub title and topic
+## Hub name and topic
 
-The title bar of a hub window shows the name of the hub, *AirDC++ | Hub name*. The **topic** is shown at the top of the
-hub chat, just below the toolbar, level with the column headings of the user list.
+The top line of a hub chat, just below the toolbar and level with the column headings of the user list, shows the name
+of the hub and its topic: *Hub name | Topic*.
 
 - The topic is the description that the hub sends. A changed topic is shown as soon as the hub sends it, and the last
-  one stays while the hub is disconnected (until the page is reloaded). A hub without a topic has no such line. It is
-  shown as plain text.
-- A topic that doesn't fit is cut off. Hover over it to read all of it, or **click it** to open it over more lines and
+  one stays while the hub is disconnected (until the page is reloaded). A hub without a topic shows its name alone. A
+  hub that hasn't told its name is shown by its address. Both are shown as plain text.
+- A line that doesn't fit is cut off. Hover over it to read all of it, or **click it** to open it over more lines and
   click again to close it. You can mark it with the mouse to copy it.
 - Hover over the **tab** of a hub to see its address, its connection state and the topic. The lock below the hub
   window shows whether the connection is encrypted.
-- On a **phone** the topic is at the top of the chat as well. Tap it to read all of it.
+- On a **phone** the name of the hub is in the bar at the top of the screen, so the line above the chat is the topic
+  alone, and a hub without a topic has no such line. Tap it to read all of it.
 
 ## Home
 
@@ -397,6 +396,10 @@ In a file list:
 - **Match ADL**, next to the path (on a phone **ADL**), matches the list at any time, for example after changing the
   searches, and also your own list. If only a part of the list is open, it asks and then downloads the full list.
   **Get full file list** in the menu of a user opens the full list right away.
+- A **status line** below the path tells what is going on: waiting for the full list (with the state of the download),
+  reading the list, matching, and then **done**, with the number of files and folders in the results, or why it failed.
+  It also appears when a list is matched as it is opened, if at least one search is switched on. Close the result with
+  its **×**. While it is working, **Match ADL** is greyed out. A small list is done almost at once.
 - **Go to directory** in the menu of a result shows where the file or folder is in the list. **Back** returns.
 - Downloading works as elsewhere. A whole result folder is saved under its name without `<<<` and `>>>`.
 - While the list is being matched it is read again, which takes a moment for a large list. A full list can't be

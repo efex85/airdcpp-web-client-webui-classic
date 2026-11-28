@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HubSession } from '../src/api/types';
-import { hubCaption, hubTooltip, hubTopic } from '../src/lib/hubTitle';
+import { hubLine, hubTooltip, hubTopic } from '../src/lib/hubTitle';
 
 let ids = 0;
 const hub = (changes: Partial<HubSession> = {}, description = 'Welcome'): HubSession => ({
@@ -14,15 +14,21 @@ const hub = (changes: Partial<HubSession> = {}, description = 'Welcome'): HubSes
   ...changes,
 });
 
-describe('the title of a hub window', () => {
-  it('has the program and the name; the topic is shown above the chat', () => {
-    expect(hubCaption(hub())).toBe('AirDC++ | Hub');
+describe('the name and topic of a hub', () => {
+  it('has the name and the topic in the line above the chat', () => {
+    expect(hubLine(hub(), true)).toBe('Hub | Welcome');
     // Neither the encryption nor the address is a part of it
-    expect(hubCaption(hub({ encryption: null, hub_url: 'adc://hub.example:411' }))).toBe('AirDC++ | Hub');
+    expect(hubLine(hub({ encryption: null, hub_url: 'adc://hub.example:411' }), true)).toBe('Hub | Welcome');
   });
 
-  it('uses the address for a hub without a name', () => {
-    expect(hubCaption(hub({ identity: { name: '', description: '' } }))).toBe('AirDC++ | adcs://hub.example:411');
+  it('has the name alone for a hub without a topic, and its address if it has no name either', () => {
+    expect(hubLine(hub({}, ''), true)).toBe('Hub');
+    expect(hubLine(hub({ identity: { name: '', description: '' } }), true)).toBe('adcs://hub.example:411');
+  });
+
+  it('is the topic alone where the name is shown already', () => {
+    expect(hubLine(hub(), false)).toBe('Welcome');
+    expect(hubLine(hub({}, ''), false)).toBe('');
   });
 
   it('has the address, the state and the topic in the text of the tab', () => {
@@ -40,6 +46,7 @@ describe('the title of a hub window', () => {
       encryption: null,
     };
     expect(hubTopic(offline)).toBe('Welcome');
+    expect(hubLine(offline, true)).toBe('Hub | Welcome');
     expect(hubTooltip(offline)).toBe('adcs://hub.example:411: Disconnected\nTopic: Welcome');
     // Connected again: the hub has removed its topic
     expect(hubTopic({ ...online, identity: { name: 'Hub', description: '' } })).toBe('');

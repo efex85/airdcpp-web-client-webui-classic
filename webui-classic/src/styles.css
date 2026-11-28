@@ -174,19 +174,6 @@ textarea[aria-invalid='true'] {
   user-select: none;
 }
 
-/* The name of the program and the title of the shown window */
-.titlebar {
-  flex: none;
-  overflow: hidden;
-  padding: 3px 8px 1px;
-  background: var(--chrome);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  /* The name of a hub can be marked and copied */
-  -webkit-user-select: text;
-  user-select: text;
-}
-
 .app-main {
   position: relative;
   display: flex;
@@ -3475,7 +3462,8 @@ textarea.notes {
 
   /* Wide enough to tap */
   .widget .icon-button,
-  .color-row .icon-button {
+  .color-row .icon-button,
+  .adl-status .icon-button {
     min-width: 34px;
   }
 
@@ -3772,6 +3760,26 @@ fieldset.adl-sizes {
 .tr.adl-result .row-title,
 .tree-row.adl .tree-name {
   color: var(--dupe-finished);
+}
+
+/* What ADL Search is doing, below the path of a file list */
+.adl-status {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 6px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+}
+
+.adl-status > svg {
+  flex: none;
+}
+
+.adl-status > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .path-bar button.match-adl {

@@ -1,7 +1,7 @@
-// The topic of a hub, above its chat. One line; a click or tap shows all of it.
+// The name and topic of a hub, above its chat. One line; a click or tap shows all of it.
 import { useState } from 'react';
 
-export const TopicBar = ({ topic }: { topic: string }) => {
+export const TopicBar = ({ text }: { text: string }) => {
   const [open, setOpen] = useState(false);
   const toggle = () => {
     // Marking a part of the text with the mouse ends with a click too
@@ -16,7 +16,7 @@ export const TopicBar = ({ topic }: { topic: string }) => {
       role="button"
       tabIndex={0}
       aria-expanded={open}
-      title={topic}
+      title={text}
       onClick={toggle}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -25,7 +25,7 @@ export const TopicBar = ({ topic }: { topic: string }) => {
         }
       }}
     >
-      <span>{topic}</span>
+      <span>{text}</span>
     </div>
   );
 };

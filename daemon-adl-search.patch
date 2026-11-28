@@ -14,7 +14,7 @@ index 6d6bd4ac..0d4c9803 100644
  
  if (NOT WIN32)
 diff --git a/airdcpp-core/airdcpp/filelist/DirectoryListing.cpp b/airdcpp-core/airdcpp/filelist/DirectoryListing.cpp
-index 0d77dca6..ced42cf2 100644
+index 0d77dca6..af7920ae 100644
 --- a/airdcpp-core/airdcpp/filelist/DirectoryListing.cpp
 +++ b/airdcpp-core/airdcpp/filelist/DirectoryListing.cpp
 @@ -26,6 +26,7 @@
@@ -25,24 +25,48 @@ index 0d77dca6..ced42cf2 100644
  #include <airdcpp/queue/QueueManager.h>
  #include <airdcpp/core/localization/ResourceManager.h>
  #include <airdcpp/share/ShareManager.h>
-@@ -452,7 +453,15 @@ void DirectoryListing::loadFileImpl(const string& aInitialDir) {
+@@ -446,13 +447,39 @@ void DirectoryListing::loadFileImpl(const string& aInitialDir) {
+ 	partialList = false;
+ 
+ 	fire(DirectoryListingListener::LoadingStarted(), false);
++	if (matchADL) {
++		setADLProgress(ADLStatus::State::READING);
++	}
+ 
+ 	auto curDirectoryPath = !currentLocation.directory ? Util::emptyString : currentLocation.directory->getAdcPathUnsafe();
+ 
  	// In case we are reloading...
  	root->clearAll();
  
 -	loadFile();
-+	try {
-+		loadFile();
-+	} catch (...) {
++	auto failed = [this](const string& aError) {
++		if (matchADL) {
++			{
++				Lock l(adlCS);
++				adlRequested = false;
++			}
++
++			setADLResult(ADLStatus::State::FAILED, 0, 0, aError);
++		}
++
 +		if (currentLocation.directory) {
 +			leaveRemovedDirectory(root);
 +		}
++	};
 +
++	try {
++		loadFile();
++	} catch (const Exception& e) {
++		failed(e.getError());
++		throw;
++	} catch (const std::bad_alloc&) {
++		failed(STRING(OUT_OF_MEMORY));
 +		throw;
 +	}
  
  	onLoadingFinished(start, aInitialDir, curDirectoryPath, false);
  }
-@@ -462,6 +471,11 @@ void DirectoryListing::onLoadingFinished(int64_t aStartTime, const string& aLoad
+@@ -462,6 +489,11 @@ void DirectoryListing::onLoadingFinished(int64_t aStartTime, const string& aLoad
  		checkDupes();
  	}
  
@@ -54,7 +78,7 @@ index 0d77dca6..ced42cf2 100644
  	auto loadedDir = findDirectoryUnsafe(aLoadedPath);
  	if (!loadedDir) {
  		// Base path should have been validated while loading partial list
-@@ -498,11 +512,39 @@ void DirectoryListing::onLoadingFinished(int64_t aStartTime, const string& aLoad
+@@ -498,11 +530,146 @@ void DirectoryListing::onLoadingFinished(int64_t aStartTime, const string& aLoad
  	fire(DirectoryListingListener::LoadingFinished(), aStartTime, loadedDir->getAdcPathUnsafe(), static_cast<uint8_t>(changeType));
  }
  
@@ -64,15 +88,122 @@ index 0d77dca6..ced42cf2 100644
 +		return;
 +	}
 +
++	setADLProgress(ADLStatus::State::MATCHING);
++	{
++		// What has been asked for until now is answered by this run
++		Lock l(adlCS);
++		adlRequested = false;
++	}
++
 +	try {
 +		// Remove old results first
 +		root->clearVirtualDirectories();
 +		manager->matchListing(*this);
 +	} catch (const AbortException&) {
 +		// The list is being closed
++		return;
 +	} catch (const std::bad_alloc&) {
 +		log(STRING_F(LIST_LOAD_FAILED, getNick(false) % STRING(OUT_OF_MEMORY)), LogMessage::SEV_ERROR);
++		setADLResult(ADLStatus::State::FAILED, 0, 0, STRING(OUT_OF_MEMORY));
++		return;
++	} catch (const std::exception& e) {
++		// E.g. a regular expression that is too complex for the names of the list
++		log(STRING_F(LIST_LOAD_FAILED, getNick(false) % e.what()), LogMessage::SEV_ERROR);
++		setADLResult(ADLStatus::State::FAILED, 0, 0, e.what());
++		return;
 +	}
++
++	size_t files = 0, directories = 0;
++	for (const auto& d : root->directories | views::values) {
++		if (d->isVirtual()) {
++			files += d->files.size();
++			directories += d->directories.size();
++		}
++	}
++
++	setADLResult(ADLStatus::State::MATCHED, files, directories, Util::emptyString);
++}
++
++DirectoryListing::ADLStatus DirectoryListing::getADLStatus() const noexcept {
++	Lock l(adlCS);
++	return adlStatus;
++}
++
++void DirectoryListing::requestADLMatch() noexcept {
++	setMatchADL(true);
++	{
++		Lock l(adlCS);
++		adlRequested = true;
++		adlStatus = ADLStatus{ ADLStatus::State::WAITING, adlStatus.run };
++	}
++
++	addAsyncTask([this] { fire(DirectoryListingListener::ADLStatusChanged()); });
++}
++
++void DirectoryListing::addADLMatchTask() noexcept {
++	addAsyncTask([this] {
++		{
++			Lock l(adlCS);
++			if (!adlRequested) {
++				// A load that was running when the matching was asked for has done it
++				return;
++			}
++		}
++
++		// A list that is still on its way gets matched when it arrives
++		if (isOwnList || isLoaded()) {
++			loadFileImpl(ADC_ROOT_STR);
++		}
++	});
++}
++
++void DirectoryListing::cancelADLRequest(const string& aError) noexcept {
++	{
++		Lock l(adlCS);
++		if (!adlRequested) {
++			return;
++		}
++
++		adlRequested = false;
++		if (aError.empty()) {
++			adlStatus = ADLStatus{ ADLStatus::State::NONE, adlStatus.run };
++		} else {
++			adlStatus = ADLStatus{ ADLStatus::State::FAILED, adlStatus.run + 1, 0, 0, aError };
++		}
++	}
++
++	addAsyncTask([this] { fire(DirectoryListingListener::ADLStatusChanged()); });
++}
++
++void DirectoryListing::setADLProgress(ADLStatus::State aState) noexcept {
++	{
++		auto manager = ADLSearchManager::getInstance();
++		const auto hasSearches = manager && manager->hasActiveSearches();
++
++		Lock l(adlCS);
++		// A list that is matched without anyone asking has nothing to tell if there are no searches
++		if (adlStatus.state == ADLStatus::State::NONE && !hasSearches) {
++			return;
++		}
++
++		adlStatus = ADLStatus{ aState, adlStatus.run };
++	}
++
++	fire(DirectoryListingListener::ADLStatusChanged());
++}
++
++void DirectoryListing::setADLResult(ADLStatus::State aState, size_t aFiles, size_t aDirectories, const string& aError) noexcept {
++	{
++		Lock l(adlCS);
++		// A request that came during this run is still waiting for its own
++		if (adlStatus.state == ADLStatus::State::NONE || adlRequested) {
++			return;
++		}
++
++		adlStatus = ADLStatus{ aState, adlStatus.run + 1, aFiles, aDirectories, aError };
++	}
++
++	fire(DirectoryListingListener::ADLStatusChanged());
 +}
 +
  void DirectoryListing::updateCurrentLocation(const DirectoryPtr& aCurrentDirectory) noexcept {
@@ -98,7 +229,7 @@ index 0d77dca6..ced42cf2 100644
  }
  
  void DirectoryListing::loadPartialImpl(const string& aXml, const string& aBasePath, bool aBackgroundTask, const AsyncF& aCompletionF) {
-@@ -511,10 +553,10 @@ void DirectoryListing::loadPartialImpl(const string& aXml, const string& aBasePa
+@@ -511,10 +678,10 @@ void DirectoryListing::loadPartialImpl(const string& aXml, const string& aBasePa
  
  	auto curDirectoryPath = !currentLocation.directory ? Util::emptyString : currentLocation.directory->getAdcPathUnsafe();
  	DirectoryPtr optionalOldDirectory = nullptr;
@@ -110,7 +241,7 @@ index 0d77dca6..ced42cf2 100644
  
  		// Has this directory been loaded before? Existing content must be cleared in that case
  		optionalOldDirectory = findDirectoryUnsafe(aBasePath);
-@@ -541,6 +583,10 @@ void DirectoryListing::loadPartialImpl(const string& aXml, const string& aBasePa
+@@ -541,6 +708,10 @@ void DirectoryListing::loadPartialImpl(const string& aXml, const string& aBasePa
  	} catch (const Exception&) {
  		if (optionalOldDirectory) {
  			setDirectoryLoadingState(optionalOldDirectory, DirectoryLoadType::NONE);
@@ -121,7 +252,7 @@ index 0d77dca6..ced42cf2 100644
  		}
  
  		throw;
-@@ -555,7 +601,8 @@ void DirectoryListing::loadPartialImpl(const string& aXml, const string& aBasePa
+@@ -555,7 +726,8 @@ void DirectoryListing::loadPartialImpl(const string& aXml, const string& aBasePa
  }
  
  bool DirectoryListing::isLoaded() const noexcept {
@@ -131,11 +262,29 @@ index 0d77dca6..ced42cf2 100644
  }
  
  void DirectoryListing::matchQueueImpl() noexcept {
+@@ -665,6 +837,10 @@ void DirectoryListing::onListRemovedQueue(const string& aTarget, const string& a
+ 	}
+ 
+ 	TrackableDownloadItem::onRemovedQueue(aTarget, aFinished);
++
++	if (!aFinished && !hasDownloads()) {
++		cancelADLRequest("The file list was removed from the queue");
++	}
+ }
+ 
+ void DirectoryListing::addDisableLoadingTask(const string& aDirectory) noexcept {
 diff --git a/airdcpp-core/airdcpp/filelist/DirectoryListing.h b/airdcpp-core/airdcpp/filelist/DirectoryListing.h
-index 22b799e9..4e048d22 100644
+index 22b799e9..55ea06b2 100644
 --- a/airdcpp-core/airdcpp/filelist/DirectoryListing.h
 +++ b/airdcpp-core/airdcpp/filelist/DirectoryListing.h
-@@ -27,6 +27,7 @@
+@@ -21,12 +21,14 @@
+ 
+ #include <airdcpp/forward.h>
+ #include <airdcpp/core/header/typedefs.h>
++#include <airdcpp/util/Util.h>
+ 
+ #include <airdcpp/filelist/DirectoryListingListener.h>
+ #include <airdcpp/hub/ClientManagerListener.h>
  #include <airdcpp/share/ShareManagerListener.h>
  
  #include <airdcpp/core/ActionHook.h>
@@ -143,7 +292,7 @@ index 22b799e9..4e048d22 100644
  #include <airdcpp/core/types/DirectoryContentInfo.h>
  #include <airdcpp/core/queue/DispatcherQueue.h>
  #include <airdcpp/core/types/DupeType.h>
-@@ -131,6 +132,10 @@ public:
+@@ -131,6 +133,31 @@ public:
  	void addOwnListLoadTask(const string& aBasePath, bool aBackgroundTask = false) noexcept;
  
  	void addFullListTask(const string& aDir) noexcept;
@@ -151,10 +300,31 @@ index 22b799e9..4e048d22 100644
 +	// Match the full list with ADLSearch every time it's loaded
 +	void setMatchADL(bool aMatch) noexcept { matchADL = aMatch; }
 +	bool getMatchADL() const noexcept { return matchADL; }
++
++	// How far the matching with ADLSearch is, for telling the user
++	struct ADLStatus {
++		enum class State : uint8_t { NONE, WAITING, READING, MATCHING, MATCHED, FAILED };
++
++		State state = State::NONE;
++		// Counts the runs that have ended, which tells one result from the next
++		uint32_t run = 0;
++		// Items directly in the result folders
++		size_t files = 0;
++		size_t directories = 0;
++		string error;
++	};
++
++	ADLStatus getADLStatus() const noexcept;
++
++	// Someone asks for matching. It's done when a full list arrives; use addADLMatchTask for one that is here already
++	void requestADLMatch() noexcept;
++	void addADLMatchTask() noexcept;
++	// The list of a request that hasn't been started won't arrive. Without an error the request is just forgotten
++	void cancelADLRequest(const string& aError = Util::emptyString) noexcept;
  	void addQueueMatchTask() noexcept;
  
  	void addAsyncTask(Callback&& f) noexcept;
-@@ -149,7 +154,9 @@ public:
+@@ -149,7 +176,9 @@ public:
  		DirectoryPtr directory = nullptr;
  	};
  
@@ -165,7 +335,7 @@ index 22b799e9..4e048d22 100644
  		return currentLocation;
  	}
  
-@@ -196,9 +203,14 @@ private:
+@@ -196,9 +225,14 @@ private:
  	void setShareProfileImpl(ProfileToken aProfile) noexcept;
  	void setHubUrlImpl(const string_view& aHubUrl) noexcept;
  
@@ -180,12 +350,21 @@ index 22b799e9..4e048d22 100644
  	friend class ListLoader;
  
  	DirectoryPtr root;
-@@ -235,6 +247,8 @@ private:
+@@ -235,6 +269,17 @@ private:
  
  	HintedUser hintedUser;
  	bool read = false;
 +	std::atomic<bool> matchADL { false };
 +	void matchADLImpl() noexcept;
++
++	mutable CriticalSection adlCS;
++	ADLStatus adlStatus;
++	// Asked for and not started yet
++	bool adlRequested = false;
++
++	// Called by the thread of the list as the matching proceeds
++	void setADLProgress(ADLStatus::State aState) noexcept;
++	void setADLResult(ADLStatus::State aState, size_t aFiles, size_t aDirectories, const string& aError) noexcept;
  
  	void checkDupes() noexcept;
  	void onLoadingFinished(int64_t aStartTime, const string& aLoadedPath, const string& aCurrentPath, bool aBackgroundTask) noexcept;
@@ -202,6 +381,26 @@ index ea31ff0a..a7a78e58 100644
  	} else {
  		path = getAdcPathUnsafe();
  	}
+diff --git a/airdcpp-core/airdcpp/filelist/DirectoryListingListener.h b/airdcpp-core/airdcpp/filelist/DirectoryListingListener.h
+index e457ada2..d1206631 100644
+--- a/airdcpp-core/airdcpp/filelist/DirectoryListingListener.h
++++ b/airdcpp-core/airdcpp/filelist/DirectoryListingListener.h
+@@ -41,6 +41,7 @@ public:
+ 	typedef X<12> StateChanged;
+ 	typedef X<13> Read;
+ 	typedef X<14> ShareProfileChanged;
++	typedef X<15> ADLStatusChanged;
+ 
+ 	virtual void on(LoadingFinished, int64_t /*start*/, const string& /*aDir*/, uint8_t /*aChangeType*/) noexcept { }
+ 	virtual void on(LoadingFailed, const string&) noexcept { }
+@@ -55,6 +56,7 @@ public:
+ 	virtual void on(StateChanged) noexcept {}
+ 	virtual void on(Read) noexcept {}
+ 	virtual void on(ShareProfileChanged) noexcept {}
++	virtual void on(ADLStatusChanged) noexcept {}
+ };
+ 
+ } // namespace dcpp
 diff --git a/airdcpp-core/airdcpp/filelist/DirectoryListingManager.cpp b/airdcpp-core/airdcpp/filelist/DirectoryListingManager.cpp
 index 65640e02..a87ef3df 100644
 --- a/airdcpp-core/airdcpp/filelist/DirectoryListingManager.cpp
@@ -216,7 +415,7 @@ index 65640e02..a87ef3df 100644
  	{
  		WLock l(cs);
 diff --git a/airdcpp-core/airdcpp/modules/ADLSearch.cpp b/airdcpp-core/airdcpp/modules/ADLSearch.cpp
-index 2ad67555..83cfc6a8 100644
+index 2ad67555..96cea239 100644
 --- a/airdcpp-core/airdcpp/modules/ADLSearch.cpp
 +++ b/airdcpp-core/airdcpp/modules/ADLSearch.cpp
 @@ -292,15 +292,9 @@ ADLSearch ADLSearchManager::loadSearch(SimpleXML& xml) {
@@ -246,7 +445,7 @@ index 2ad67555..83cfc6a8 100644
  					}
  
  					// Go to next search
-@@ -328,9 +322,42 @@ void ADLSearchManager::load() noexcept {
+@@ -328,9 +322,47 @@ void ADLSearchManager::load() noexcept {
  		}
  	});
  
@@ -265,6 +464,11 @@ index 2ad67555..83cfc6a8 100644
 +	Lock l(cs);
 +	revision_ = revision;
 +	return collection;
++}
++
++bool ADLSearchManager::hasActiveSearches() const noexcept {
++	Lock l(cs);
++	return ranges::any_of(collection, [](const ADLSearch& s) { return s.isActive; });
 +}
 +
 +ADLSearchManager::SetResult ADLSearchManager::setSearches(SearchCollection aSearches, uint64_t aRevision) noexcept {
@@ -290,7 +494,7 @@ index 2ad67555..83cfc6a8 100644
  }
  
  bool ADLSearchManager::addCollection(ADLSearch& search, int index) noexcept {
-@@ -392,7 +419,11 @@ void ADLSearchManager::save(bool force /*false*/) noexcept {
+@@ -392,7 +424,11 @@ void ADLSearchManager::save(bool force /*false*/) noexcept {
  		return;
  
  	dirty = false;
@@ -302,7 +506,7 @@ index 2ad67555..83cfc6a8 100644
  	SimpleXML xml;
  
  	xml.addTag("ADLSearch");
-@@ -426,7 +457,7 @@ void ADLSearchManager::save(bool force /*false*/) noexcept {
+@@ -426,7 +462,7 @@ void ADLSearchManager::save(bool force /*false*/) noexcept {
  
  	xml.stepOut();
  
@@ -311,7 +515,7 @@ index 2ad67555..83cfc6a8 100644
  }
  
  void ADLSearchManager::MatchesFile(DestDirList& destDirVector, const DirectoryListing::File::Ptr& currentFile, const string& aAdcPath) noexcept {
-@@ -452,7 +483,7 @@ void ADLSearchManager::MatchesFile(DestDirList& destDirVector, const DirectoryLi
+@@ -452,7 +488,7 @@ void ADLSearchManager::MatchesFile(DestDirList& destDirVector, const DirectoryLi
  	const auto nmdcPath = PathUtil::toNmdcFile(aAdcPath + currentFile->getName());
  
  	// Match searches
@@ -320,7 +524,7 @@ index 2ad67555..83cfc6a8 100644
  		if(destDirVector[is.ddIndex].fileAdded) {
  			continue;
  		}
-@@ -493,7 +524,7 @@ void ADLSearchManager::MatchesDirectory(DestDirList& destDirVector, const Direct
+@@ -493,7 +529,7 @@ void ADLSearchManager::MatchesDirectory(DestDirList& destDirVector, const Direct
  		return;
  	}
  
@@ -329,7 +533,7 @@ index 2ad67555..83cfc6a8 100644
  		if(destDirVector[is.ddIndex].subdir) {
  			continue;
  		}
-@@ -538,7 +569,7 @@ void ADLSearchManager::PrepareDestinationDirectories(DestDirList& destDirs, Dire
+@@ -538,7 +574,7 @@ void ADLSearchManager::PrepareDestinationDirectories(DestDirList& destDirs, Dire
  	addRootDirectory("ADLSearch", destDirs, root);
  
  	// Scan all loaded searches
@@ -338,7 +542,7 @@ index 2ad67555..83cfc6a8 100644
  		// Check empty destination directory
  		if(is.getDestDir().size() == 0) {
  			// Set to default
-@@ -584,6 +615,12 @@ void ADLSearchManager::FinalizeDestinationDirectories(DestDirList& destDirs, Dir
+@@ -584,6 +620,12 @@ void ADLSearchManager::FinalizeDestinationDirectories(DestDirList& destDirs, Dir
  }
  
  void ADLSearchManager::matchListing(DirectoryListing& aDirList) {
@@ -352,7 +556,7 @@ index 2ad67555..83cfc6a8 100644
  	ScopedFunctor([&] { running--; });
  
 diff --git a/airdcpp-core/airdcpp/modules/ADLSearch.h b/airdcpp-core/airdcpp/modules/ADLSearch.h
-index 29089f87..5c0d5503 100644
+index 29089f87..c045dc9f 100644
 --- a/airdcpp-core/airdcpp/modules/ADLSearch.h
 +++ b/airdcpp-core/airdcpp/modules/ADLSearch.h
 @@ -27,6 +27,7 @@
@@ -363,7 +567,7 @@ index 29089f87..5c0d5503 100644
  #include <airdcpp/util/text/StringMatch.h>
  
  namespace dcpp {
-@@ -155,6 +156,14 @@ public:
+@@ -155,6 +156,16 @@ public:
  	bool updateCollection(ADLSearch& search, int index) noexcept;
  	int8_t getRunning() const noexcept { return running; }
  
@@ -372,13 +576,15 @@ index 29089f87..5c0d5503 100644
 +
 +	// A copy of the searches, with the revision that setSearches expects
 +	SearchCollection getSearches(uint64_t& revision_) const noexcept;
++	// Whether any search is switched on
++	bool hasActiveSearches() const noexcept;
 +	// Replaces all searches and saves them, unless they have been changed since the given revision was read
 +	SetResult setSearches(SearchCollection aSearches, uint64_t aRevision) noexcept;
 +
  	static void log(const string& aMsg, LogMessage::Severity aSeverity) noexcept;
  private:
  	ADLSearch loadSearch(SimpleXML& xml);
-@@ -179,6 +188,15 @@ private:
+@@ -179,6 +190,15 @@ private:
  	void FinalizeDestinationDirectories(DestDirList& destDirVector, DirectoryListing::Directory::Ptr& root) noexcept;
  
  	int8_t running = 0;
@@ -675,7 +881,7 @@ index 00000000..8345b844
 +
 +#endif
 diff --git a/airdcpp-webapi/api/FilelistApi.cpp b/airdcpp-webapi/api/FilelistApi.cpp
-index ce425f96..c9525a5b 100644
+index ce425f96..d390d70c 100644
 --- a/airdcpp-webapi/api/FilelistApi.cpp
 +++ b/airdcpp-webapi/api/FilelistApi.cpp
 @@ -47,7 +47,7 @@ namespace webserver {
@@ -711,7 +917,7 @@ index ce425f96..c9525a5b 100644
  			} catch (const Exception& e) {
  				complete(http::status::bad_request, nullptr, ApiRequest::toResponseErrorStr(e.getError()));
  				return;
-@@ -258,13 +265,18 @@ namespace webserver {
+@@ -258,18 +265,24 @@ namespace webserver {
  	}
  
  	json FilelistApi::serializeList(const DirectoryListingPtr& aList) noexcept {
@@ -731,6 +937,12 @@ index ce425f96..c9525a5b 100644
  			{ "partial_list", aList->getPartialList() },
  			{ "total_files", partialListInfo.fileCount },
  			{ "total_size", partialListInfo.size },
+ 			{ "read", aList->isRead() },
+ 			{ "share_profile", serializeShareProfile(aList) },
++			{ "adl_status", FilelistInfo::serializeADLStatus(aList) },
+ 		};
+ 	}
+ 
 diff --git a/airdcpp-webapi/api/FilelistApi.h b/airdcpp-webapi/api/FilelistApi.h
 index b1d52596..12087013 100644
 --- a/airdcpp-webapi/api/FilelistApi.h
@@ -746,7 +958,7 @@ index b1d52596..12087013 100644
  
  		ActionHookResult<> directoryLoadHook(const DirectoryListing::Directory::Ptr& aDirectory, const DirectoryListing& aList, const ActionHookResultGetter<>& aResultGetter) noexcept;
 diff --git a/airdcpp-webapi/api/FilelistInfo.cpp b/airdcpp-webapi/api/FilelistInfo.cpp
-index d2714d5b..3ebd768f 100644
+index d2714d5b..843e866d 100644
 --- a/airdcpp-webapi/api/FilelistInfo.cpp
 +++ b/airdcpp-webapi/api/FilelistInfo.cpp
 @@ -26,6 +26,8 @@
@@ -814,7 +1026,7 @@ index d2714d5b..3ebd768f 100644
  	}
  
  	void FilelistInfo::addListTask(Callback&& aTask) noexcept {
-@@ -91,19 +128,92 @@ namespace webserver {
+@@ -91,19 +128,94 @@ namespace webserver {
  		return http::status::no_content;
  	}
  
@@ -832,17 +1044,14 @@ index d2714d5b..3ebd768f 100644
 +	}
 +
 +	api_return FilelistInfo::handleMatchADL(ApiRequest& aRequest) {
-+		dl->setMatchADL(true);
++		dl->requestADLMatch();
 +		if (!dl->getIsOwnList() && dl->getPartialList()) {
 +			// Only a full list can be matched
 +			return downloadFullList(aRequest);
 +		}
 +
 +		// A list that is still being downloaded will be matched when it arrives
-+		if (dl->getIsOwnList() || dl->isLoaded()) {
-+			dl->addFullListTask(ADC_ROOT_STR);
-+		}
-+
++		dl->addADLMatchTask();
 +		return http::status::no_content;
 +	}
 +
@@ -857,6 +1066,11 @@ index d2714d5b..3ebd768f 100644
 +				auto listData = FilelistAddData(list->getHintedUser(), caller, ADC_ROOT_STR);
 +				QueueManager::getInstance()->addListHooked(listData, QueueItem::FLAG_CLIENT_VIEW);
 +			} catch (const Exception& e) {
++				if (!list->hasDownloads()) {
++					// Nothing to wait for
++					list->cancelADLRequest();
++				}
++
 +				complete(http::status::bad_request, nullptr, ApiRequest::toResponseErrorStr(e.getError()));
 +				return;
 +			}
@@ -913,7 +1127,7 @@ index d2714d5b..3ebd768f 100644
  	}
  
  	DirectoryListing::DirectoryPtr FilelistInfo::ensureCurrentDirectoryLoaded() const {
-@@ -116,21 +226,9 @@ namespace webserver {
+@@ -116,21 +228,9 @@ namespace webserver {
  			throw RequestException(http::status::service_unavailable, "Content of directory " + curDir->getAdcPathUnsafe() + " is not yet available");
  		}
  
@@ -937,7 +1151,7 @@ index d2714d5b..3ebd768f 100644
  		}
  
  		return curDir;
-@@ -139,37 +237,37 @@ namespace webserver {
+@@ -139,37 +239,37 @@ namespace webserver {
  	api_return FilelistInfo::handleGetItem(ApiRequest& aRequest) {
  		auto itemId = aRequest.getTokenParam();
  
@@ -998,7 +1212,7 @@ index d2714d5b..3ebd768f 100644
  	}
  
  	api_return FilelistInfo::handleChangeDirectory(ApiRequest& aRequest) {
-@@ -192,6 +290,11 @@ namespace webserver {
+@@ -192,6 +292,11 @@ namespace webserver {
  		return currentViewItems;
  	}
  
@@ -1010,10 +1224,40 @@ index d2714d5b..3ebd768f 100644
  	string FilelistInfo::formatState(const DirectoryListingPtr& aList) noexcept {
  		if (aList->getDownloadState() == DirectoryListing::STATE_DOWNLOADED) {
  			return aList->isLoaded() ? "loaded" : "loading";
-@@ -212,8 +315,9 @@ namespace webserver {
+@@ -212,8 +317,39 @@ namespace webserver {
  		return Serializer::serializeDownloadState(*aList.get());
  	}
  
++	json FilelistInfo::serializeADLStatus(const DirectoryListingPtr& aList) noexcept {
++		using State = DirectoryListing::ADLStatus::State;
++
++		const auto status = aList->getADLStatus();
++		const auto id = [&status]() -> const char* {
++			switch (status.state) {
++				case State::WAITING: return "waiting";
++				case State::READING: return "reading";
++				case State::MATCHING: return "matching";
++				case State::MATCHED: return "matched";
++				case State::FAILED: return "failed";
++				case State::NONE: break;
++			}
++
++			return nullptr;
++		}();
++
++		if (!id) {
++			return nullptr;
++		}
++
++		return {
++			{ "id", id },
++			{ "run", status.run },
++			{ "files", status.files },
++			{ "directories", status.directories },
++			{ "error", status.error },
++		};
++	}
++
 +	// This should be called only from the filelist thread
  	json FilelistInfo::serializeLocation(const DirectoryListingPtr& aListing) noexcept {
 -		const auto& location = aListing->getCurrentLocationInfo();
@@ -1021,7 +1265,7 @@ index d2714d5b..3ebd768f 100644
  		if (!location.directory) {
  			// The list hasn't been loaded yet
  			return nullptr;
-@@ -240,15 +344,18 @@ namespace webserver {
+@@ -240,15 +376,18 @@ namespace webserver {
  		for (const auto& f : curDir->files)
  			newItems.emplace_back(std::make_shared<FilelistItemInfo>(f, dl->getShareProfile()));
  
@@ -1041,12 +1285,29 @@ index d2714d5b..3ebd768f 100644
  	}
  
  	void FilelistInfo::on(DirectoryListingListener::LoadingFailed, const string&) noexcept {
+@@ -295,6 +434,12 @@ namespace webserver {
+ 		});
+ 	}
+ 
++	void FilelistInfo::on(DirectoryListingListener::ADLStatusChanged) noexcept {
++		onSessionUpdated({
++			{ "adl_status", serializeADLStatus(dl) }
++		});
++	}
++
+ 	void FilelistInfo::on(DirectoryListingListener::ShareProfileChanged) noexcept {
+ 		onSessionUpdated({
+ 			{ "share_profile", Serializer::serializeShareProfileSimple(*dl->getShareProfile()) }
 diff --git a/airdcpp-webapi/api/FilelistInfo.h b/airdcpp-webapi/api/FilelistInfo.h
-index a4d5f60b..af0499e4 100644
+index a4d5f60b..6ca5d32a 100644
 --- a/airdcpp-webapi/api/FilelistInfo.h
 +++ b/airdcpp-webapi/api/FilelistInfo.h
-@@ -47,6 +47,9 @@ namespace webserver {
+@@ -45,8 +45,13 @@ namespace webserver {
+ 
+ 		static string formatState(const DirectoryListingPtr& aList) noexcept;
  		static json serializeState(const DirectoryListingPtr& aList) noexcept;
++		// Null unless the list is being matched with ADLSearch or has been
++		static json serializeADLStatus(const DirectoryListingPtr& aList) noexcept;
  		static json serializeLocation(const DirectoryListingPtr& aListing) noexcept;
  
 +		// The location as it was when the content of it was last read (null before that)
@@ -1055,7 +1316,7 @@ index a4d5f60b..af0499e4 100644
  		void init() noexcept override;
  		CID getId() const noexcept override;
  	private:
-@@ -55,9 +58,21 @@ namespace webserver {
+@@ -55,9 +60,21 @@ namespace webserver {
  		api_return handleSetRead(ApiRequest& aRequest);
  		api_return handleGetItems(ApiRequest& aRequest);
  		api_return handleGetItem(ApiRequest& aRequest);
@@ -1077,7 +1338,15 @@ index a4d5f60b..af0499e4 100644
  		void on(DirectoryListingListener::LoadingFinished, int64_t aStart, const string& aDir, uint8_t aType) noexcept override;
  		void on(DirectoryListingListener::LoadingFailed, const string& aReason) noexcept override;
  		void on(DirectoryListingListener::LoadingStarted, bool changeDir) noexcept override;
-@@ -84,7 +99,9 @@ namespace webserver {
+@@ -67,6 +84,7 @@ namespace webserver {
+ 		void on(DirectoryListingListener::StateChanged) noexcept override;
+ 		void on(DirectoryListingListener::Read) noexcept override;
+ 		void on(DirectoryListingListener::ShareProfileChanged) noexcept override;
++		void on(DirectoryListingListener::ADLStatusChanged) noexcept override;
+ 
+ 		void addListTask(Callback&& aTask) noexcept;
+ 
+@@ -84,7 +102,9 @@ namespace webserver {
  
  		void updateItems(const string& aPath) noexcept;
  

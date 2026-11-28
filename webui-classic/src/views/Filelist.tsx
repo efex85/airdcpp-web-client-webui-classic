@@ -18,11 +18,12 @@ import { directoryDownload, downloadAll, downloadMenu, fileDownload, type Downlo
 import { remoteMenu } from '../actions/menus';
 import { viewEntries } from '../actions/view';
 import type { FilelistItem, FilelistSession } from '../api/types';
+import { AdlStatusBar } from '../components/AdlStatusBar';
 import { DataTable, type Column, type RowMenu } from '../components/DataTable';
 import { showItemDetails } from '../components/ItemDetails';
 import { Splitter } from '../components/Splitter';
 import { useAccess } from '../lib/access';
-import { downloadName, isResultFolder, isResultPath, originPath } from '../lib/adl';
+import { adlStatusLine, downloadName, isResultFolder, isResultPath, originPath } from '../lib/adl';
 import { dupeClass } from '../lib/dupe';
 import { clearText, dupeShown, emptyFilter, filelistMatcher } from '../lib/filelistFilter';
 import { formatDate, formatSize } from '../lib/format';
@@ -365,7 +366,7 @@ const View = ({ session, active }: { session: FilelistSession; active: boolean }
             className="match-adl"
             title="Match the ADL searches against this list"
             aria-label="Match ADL"
-            disabled={state.id !== 'loaded'}
+            disabled={state.id !== 'loaded' || adlStatusLine(session)?.kind === 'busy'}
             onClick={() =>
               void matchAdl(session).then((started) => {
                 if (started) {
@@ -382,6 +383,7 @@ const View = ({ session, active }: { session: FilelistSession; active: boolean }
           </button>
         )}
       </div>
+      <AdlStatusBar list={session} />
       <div className="view-main">
         {mobile ? (
           files

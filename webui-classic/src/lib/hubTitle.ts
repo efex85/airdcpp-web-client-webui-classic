@@ -1,4 +1,4 @@
-// The title of a hub window, "AirDC++ | Name", its topic and the text shown when hovering over its tab
+// The topic of a hub, the line above its chat and the text shown when hovering over its tab
 
 import type { HubSession } from '../api/types';
 
@@ -15,8 +15,12 @@ export const hubTopic = (hub: HubSession): string => {
   return hub.connect_state.id === 'connected' ? '' : (topics.get(hub.id) ?? '');
 };
 
-/** The title bar; a hub without a name is shown by its address. The topic is shown above the chat. */
-export const hubCaption = (hub: HubSession): string => `AirDC++ | ${hub.identity.name || hub.hub_url}`;
+/**
+ * The line above the chat, "Name | Topic"; a hub without a name is shown by its address. Small screens have the name
+ * at the top already, so the line is the topic alone there and empty for a hub without one.
+ */
+export const hubLine = (hub: HubSession, withName: boolean): string =>
+  [withName ? hub.identity.name || hub.hub_url : '', hubTopic(hub)].filter(Boolean).join(' | ');
 
 export const hubTooltip = (hub: HubSession): string => {
   const state = `${hub.hub_url}: ${hub.connect_state.str}`;

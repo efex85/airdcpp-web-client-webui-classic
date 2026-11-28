@@ -1,6 +1,6 @@
 // ADL Search: searches that are matched against file lists, as in the Windows client. The matching files and folders
 // appear in result folders at the top of the list, named "<<<Destination>>>".
-import type { AdlSearch, AdlSizeUnit, AdlSourceType, FilelistItem } from '../api/types';
+import type { AdlSearch, AdlSizeUnit, AdlSourceType, FilelistItem, FilelistSession } from '../api/types';
 
 export const SOURCE_TYPES: { value: AdlSourceType; label: string }[] = [
   { value: 'file', label: 'Filename' },
@@ -125,3 +125,52 @@ export const isResultPath = (path: string) => path.startsWith('/<<<');
 
 /** "<<<Name>>>" -> "Name", as folder names on disk can't contain these characters on all systems */
 export const downloadName = (name: string) => /^<<<(.*)>>>$/.exec(name)?.[1] ?? name;
+
+/* The status line of a file list */
+
+export interface AdlStatusLine {
+  /** "problem": still waiting, as downloading the list has failed for now */
+  kind: 'busy' | 'problem' | 'done' | 'failed';
+  text: string;
+}
+
+const count = (value: number, one: string) => `${value} ${one}${value === 1 ? '' : 's'}`;
+
+export const adlStatusLine = (
+  list: Pick<FilelistSession, 'adl_status' | 'state' | 'partial_list'>,
+): AdlStatusLine | null => {
+  const status = list.adl_status;
+  if (!status) {
+    return null;
+  }
+
+  switch (status.id) {
+    case 'waiting': {
+      const kind = list.state.id === 'download_failed' ? 'problem' : 'busy';
+      if (list.state.id !== 'loaded') {
+        return { kind, text: `ADL Search: waiting for the full file list – ${list.state.str}` };
+      }
+
+      return { kind, text: list.partial_list ? 'ADL Search: getting the full file list…' : 'ADL Search: starting…' };
+    }
+    case 'reading':
+      return { kind: 'busy', text: 'ADL Search: reading the file list…' };
+    case 'matching':
+      return { kind: 'busy', text: 'ADL Search: matching…' };
+    case 'matched': {
+      const found = [
+        status.files ? count(status.files, 'file') : '',
+        status.directories ? count(status.directories, 'folder') : '',
+      ].filter(Boolean);
+
+      return {
+        kind: 'done',
+        text: found.length
+          ? `ADL Search done: ${found.join(' and ')} in the results at the top of the list`
+          : 'ADL Search done: nothing matched',
+      };
+    }
+    case 'failed':
+      return { kind: 'failed', text: `ADL Search failed${status.error ? `: ${status.error}` : ''}` };
+  }
+};

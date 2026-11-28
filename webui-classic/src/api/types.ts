@@ -179,6 +179,18 @@ export interface FilelistSession {
   total_size: number;
   read: boolean;
   share_profile: { id: number; str: string } | null;
+  /** How far ADL Search is with the list; null when there is nothing to tell */
+  adl_status?: AdlStatus | null;
+}
+
+export interface AdlStatus {
+  id: 'waiting' | 'reading' | 'matching' | 'matched' | 'failed';
+  /** Counts the runs that have ended */
+  run: number;
+  /** Items directly in the result folders */
+  files: number;
+  directories: number;
+  error: string;
 }
 
 /** A file opened for viewing */

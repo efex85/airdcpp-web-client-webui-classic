@@ -1,7 +1,7 @@
 // "Match ADL" of a file list
 import type { AdlState, FilelistSession } from '../api/types';
 import { hasAccess } from '../lib/access';
-import { reportError, toast } from '../store/app';
+import { reportError } from '../store/app';
 import { socket } from '../store/session';
 import { confirm } from '../store/ui';
 import { showWindow } from '.';
@@ -41,10 +41,6 @@ export const matchAdl = async (list: FilelistSession): Promise<boolean> => {
     return false;
   }
 
-  toast(
-    download
-      ? 'Downloading the full file list. What matches is shown at the top of the list.'
-      : 'Matching the ADL searches. What matches is shown at the top of the list.',
-  );
+  // The status line of the list tells how it goes
   return true;
 };
