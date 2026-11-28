@@ -141,6 +141,32 @@ export interface FilelistItem {
   tth: string;
   dupe: Dupe | null;
   complete: boolean;
+  /** Result folders of ADL Search and what they hold; the path is that of the matched item, '' for result folders */
+  adl?: { path: string } | null;
+}
+
+export type AdlSourceType = 'file' | 'directory' | 'full_path';
+export type AdlSizeUnit = 'B' | 'KiB' | 'MiB' | 'GiB';
+
+export interface AdlSearch {
+  pattern: string;
+  regex: boolean;
+  source_type: AdlSourceType;
+  destination: string;
+  /** -1 for no limit */
+  min_size: number;
+  max_size: number;
+  size_unit: AdlSizeUnit;
+  comment: string;
+  active: boolean;
+  /** Matching files are added to the queue */
+  download: boolean;
+}
+
+export interface AdlState {
+  revision: number;
+  searches: AdlSearch[];
+  settings: { match_full_lists: boolean; break_on_first: boolean };
 }
 
 export interface FilelistSession {
@@ -153,6 +179,18 @@ export interface FilelistSession {
   total_size: number;
   read: boolean;
   share_profile: { id: number; str: string } | null;
+  /** How far ADL Search is with the list; null when there is nothing to tell */
+  adl_status?: AdlStatus | null;
+}
+
+export interface AdlStatus {
+  id: 'waiting' | 'reading' | 'matching' | 'matched' | 'failed';
+  /** Counts the runs that have ended */
+  run: number;
+  /** Items directly in the result folders */
+  files: number;
+  directories: number;
+  error: string;
 }
 
 /** A file opened for viewing */

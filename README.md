@@ -9,26 +9,34 @@ A Debian based Docker image of AirDC++ Web Client with:
 2. **Hub user commands** in the hub and user-list menus (what the Windows client shows when you
    right-click a hub or a user) – `daemon-hubcommands.patch`
 3. **System uptime** on the Home page of the web UI – `daemon-system-uptime.patch`
-4. **Syncing between devices** of the Home widgets, notes, colors, emoji and startup choices of the web UI –
+4. **Syncing between devices** of the Home widgets, notes, colors, emoji, shortcuts and startup choices of the web UI –
    `daemon-user-data.patch`
 5. **Emoticon packs** for the chats of the web UI, read from the configuration directory –
    `daemon-emoticon-packs.patch`
+6. **A fix for transfers that stay forever** after a failed connection, for example to a bot –
+   `daemon-failed-connections.patch`
+7. **ADL Search** as in the Windows client, with **Match ADL** in file lists, and a fix for a crash when file lists
+   are read while they change – `daemon-adl-search.patch`
 
 ## The web UI
 
 - A classic desktop layout with a menu bar, toolbar, window tabs at the bottom, sortable lists and right-click
   menus. Dark theme, with a layout of its own for phones.
 - Hubs, private messages, search, file lists, download queue, transfers, favorite hubs, system log, and viewing
-  text, NFO, image, audio and video files.
+  text, NFO, image, audio and video files, with working links in text and NFO files.
 - **Emoji** in chats: text smileys shown as emoji or as the pictures of an emoticon pack, and a button for
   inserting them. It can be turned off.
-- A **Home** window with system statistics (including hashing and disk space), RSS feeds, notes, recent private
-  chats and recent searches. It can be turned off.
+- A **Home** window with system information (including IP addresses, disk space and hashing), RSS feeds, notes,
+  recent private chats and recent searches. It can be turned off.
+- **Keyboard shortcuts**, and switching tabs with the thumb buttons of the mouse. They can be changed and turned off.
 - Tabs can be rearranged by dragging them with a mouse or pen. Closing a window returns to the previous one.
+- Double-clicking a user in a user list opens the file list; double-clicking a bot opens a private chat.
+- File lists have a filter like the one of the Windows client.
+- **ADL Search**: searches that are matched against file lists, with the results in folders at the top of the list.
 - Your own colors and color sets, tab highlights per event, text sizes, chat font and timestamps.
 - The toolbar refreshes the whole share, the incoming folders or a single shared folder.
 - Chat commands are passed to the client, so extensions that add `/commands` can react to them.
-- The settings of the official web UI.
+- The settings of the official web UI, with a search box. Changes take effect when you save them.
 
 Details are in [webui-classic/README.md](webui-classic/README.md).
 
@@ -115,8 +123,8 @@ Settings, web users and the synced data of the web UI are kept in the configurat
 
 ## What is different from the plain build
 
-Hub user commands, system uptime, syncing and emoticon packs are **daemon** changes (C++). For the commands, the web UI asks the
-daemon for the `hub` and `hub_user` menus, so they show up in its menus.
+Hub user commands, system uptime, syncing, emoticon packs, the transfer fix and ADL Search are **daemon** changes
+(C++). For the commands, the web UI asks the daemon for the `hub` and `hub_user` menus, so they show up in its menus.
 These changes mean the image **cannot use the official release tarball**: the Dockerfile builds the daemon from
 source with the patches applied, and assembles the same layout as the official portable package
 (`airdcppd`, `dcppboot.xml`, `web-resources/`).
@@ -124,7 +132,7 @@ source with the patches applied, and assembles the same layout as the official p
 | What         | Pinned to                                                                      |
 |--------------|--------------------------------------------------------------------------------|
 | Debian       | `distro` = `trixie-slim` (Debian 13), for building the daemon and for running  |
-| Web UI build | `node:22-bookworm-slim` (Debian 12), only used while building                  |
+| Web UI build | `node:24-trixie-slim` (Debian 13), only used while building                    |
 | Daemon       | `daemon_ref` = `e330cf88…` (version string `2.14.1b-91`)                       |
 
 The packages with the libraries that the daemon needs at runtime are not listed in the Dockerfile:
@@ -171,7 +179,7 @@ config/EmoPacks/
 ```
 
 No pack comes with the image. The contents of the `EmoPacks` folder of a Windows installation can be copied as they
-are. Then choose the pack under **Settings → View → Emoji** (press **Reload** if the page was open).
+are. Then choose the pack under **Settings → View → Emoji** (press **Reload** if the page was open) and save.
 
 - The files must be readable and writable for the user that the client runs as. A container that is started as root
   takes care of that when it starts; one started with `--user` refuses to start if a file in the configuration
@@ -179,6 +187,49 @@ are. Then choose the pack under **Settings → View → Emoji** (press **Reload*
 - `daemon-emoticon-packs.patch` makes the web server answer `/emopacks` (the names of the packs) and
   `/emopacks/<path>` (`.xml`, `.bmp`, `.gif`, `.png`, `.jpg`, `.jpeg` and `.webp` files of that folder), only to
   logged-in users. As on Windows, the case of file names doesn't matter.
+
+## Failed transfers
+
+When a user doesn't support a way of connecting that the client asks for, as many bots don't, the transfer fails with
+a message such as *The remote user doesn't support … protocol*. The client doesn't try such a connection again by
+itself, and without the patch it also never removes the line from the transfer list: removing the files from the
+queue or choosing **Disconnect** changes nothing, and the line stays until the user goes offline.
+
+With `daemon-failed-connections.patch` the line goes away as soon as nothing is waiting to be downloaded from the
+user: after **Remove file from queue** or **Remove user from queue** in its menu, or after closing the file list.
+While something is still queued the line stays and shows the error, and **Force connection attempt** tries again.
+Without the patch, **Force connection attempt** after emptying the queue removes such a line too.
+
+## ADL Search
+
+The official daemon has the matching engine of ADL Search, but leaves it out of the web client and has no way to
+reach it. `daemon-adl-search.patch` switches it on and adds it to the API. The searches are kept in `ADLSearch.xml`
+in the configuration directory, in the format of the Windows client, so its file can be copied there while the
+container is stopped (or copied while it runs, followed by **Reload** in the ADL Search window).
+
+| Request                                     | Does                                                                      |
+|---------------------------------------------|---------------------------------------------------------------------------|
+| `GET /api/v1/adl/searches`                  | returns `{"revision", "searches", "settings"}`                             |
+| `POST /api/v1/adl/searches`                 | replaces them: `{"revision", "searches"}`; `409` if the revision is out of date |
+| `POST /api/v1/adl/reload`                   | reads `ADLSearch.xml` again                                               |
+| `POST /api/v1/adl/settings`                 | `{"match_full_lists", "break_on_first"}`                                   |
+| `POST /api/v1/adl/test`                     | tries a search string: `{"pattern", "regex", "text"}`                      |
+| `POST /api/v1/filelists/<id>/adl_match`     | matches an open list; a partial list of another user is downloaded in full  |
+| `POST /api/v1/filelists/<id>/full_list`     | downloads the full list of a user whose list is open in part                |
+| `POST /api/v1/filelists` with `"full": true`| opens the full list right away                                             |
+
+Viewing the searches needs the permission to view settings, changing them the permission to edit settings, and
+matching a list the permission to download.
+
+A file list has an `adl_status` field, also sent in `filelist_updated`, which the web UI shows as a status line. It is
+`null` unless the list is being matched or has been:
+`{"id": "waiting" | "reading" | "matching" | "matched" | "failed", "run", "files", "directories", "error"}`. `files`
+and `directories` count the items directly in the result folders, and `run` counts the runs that have ended. A list
+that is matched as it is opened has no status while no search is switched on.
+
+The patch also fixes a crash that the official daemon has: a web request for the content of a file list could read
+it while the thread of the list was replacing it. Matching makes that happen much more easily. Such requests are now
+answered by the thread of the list, which means that they wait while the list is being loaded again.
 
 ## How the hub commands behave
 
@@ -199,18 +250,20 @@ are. Then choose the pack under **Settings → View → Emoji** (press **Reload*
 
 ## Files
 
-| File                          | Purpose                                                                 |
-|-------------------------------|-------------------------------------------------------------------------|
-| `Dockerfile`                  | web UI build → daemon build → runtime image                             |
-| `webui-classic/`              | source of the web UI                                                    |
-| `daemon-hubcommands.patch`    | daemon change: hub user commands (new `HubCommandMenuProvider`)         |
-| `daemon-system-uptime.patch`  | daemon change: `system_started` in the system information               |
-| `daemon-user-data.patch`      | daemon change: small per-user data store for the web UI                 |
-| `daemon-emoticon-packs.patch` | daemon change: serves the emoticon packs of the configuration directory |
-| `list-runtime-deps.sh`        | finds the runtime library packages during the build                     |
-| `entrypoint.sh`, `.airdcpp/`  | container entrypoint and default config                                 |
-| `build.sh`                    | builds the image, without cache; uploads nothing                        |
-| `daemon-extension-sha1.patch` | optional daemon fix, not applied by the Dockerfile (see below)          |
+| File                              | Purpose                                                                 |
+|-----------------------------------|-------------------------------------------------------------------------|
+| `Dockerfile`                      | web UI build → daemon build → runtime image                             |
+| `webui-classic/`                  | source of the web UI                                                    |
+| `daemon-hubcommands.patch`        | daemon change: hub user commands (new `HubCommandMenuProvider`)         |
+| `daemon-system-uptime.patch`      | daemon change: `system_started` in the system information               |
+| `daemon-user-data.patch`          | daemon change: small per-user data store for the web UI                 |
+| `daemon-emoticon-packs.patch`     | daemon change: serves the emoticon packs of the configuration directory |
+| `daemon-failed-connections.patch` | daemon fix: failed transfers with nothing left to download are removed  |
+| `daemon-adl-search.patch`         | daemon change: ADL Search; fix for a crash when reading file lists      |
+| `list-runtime-deps.sh`            | finds the runtime library packages during the build                     |
+| `entrypoint.sh`, `.airdcpp/`      | container entrypoint and default config                                 |
+| `build.sh`                        | builds the image, without cache; uploads nothing                        |
+| `daemon-extension-sha1.patch`     | optional daemon fix, not applied by the Dockerfile (see below)          |
 
 ### The optional extension fix
 

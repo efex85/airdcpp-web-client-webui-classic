@@ -535,6 +535,14 @@ textarea[aria-invalid='true'] {
   overflow-wrap: anywhere;
 }
 
+/* A link takes the place of the characters it is made of, so that drawings stay in line */
+.viewer-text button.link {
+  white-space: inherit;
+  overflow-wrap: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+
 .viewer-image,
 .viewer-media {
   display: flex;
@@ -948,6 +956,48 @@ textarea[aria-invalid='true'] {
 .chat {
   display: flex;
   flex-direction: column;
+}
+
+.hub-chat {
+  display: flex;
+  flex-direction: column;
+}
+
+.hub-chat > .chat {
+  flex: 1;
+  min-height: 0;
+}
+
+/* As high as the head of the user list next to it */
+.hub-topic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(22px * var(--font-scale));
+  padding: 0 6px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.hub-topic > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hub-topic.open {
+  align-items: flex-start;
+  height: auto;
+  max-height: 30vh;
+  padding-block: 3px;
+  overflow-y: auto;
+}
+
+.hub-topic.open > span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .chat-log {
@@ -2053,6 +2103,76 @@ fieldset.field {
   gap: 8px;
 }
 
+/* The chosen icon in the sizes that browsers and phones show it in */
+.icon-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.icon-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+
+.icon-choice:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--chrome);
+}
+
+.icon-choice.missing {
+  color: var(--muted);
+  cursor: default;
+}
+
+.icon-choice img,
+.icon-none {
+  width: 32px;
+  height: 32px;
+}
+
+.icon-none {
+  border: 1px dashed var(--border-strong);
+}
+
+.icon-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 6px 0 12px;
+}
+
+.icon-preview .icon-large {
+  width: 96px;
+  height: 96px;
+}
+
+.icon-preview .icon-medium {
+  width: 32px;
+  height: 32px;
+}
+
+.icon-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--chrome);
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+}
+
+.icon-tab img {
+  width: 16px;
+  height: 16px;
+}
+
 .settings-buttons {
   display: flex;
   flex: none;
@@ -2235,6 +2355,8 @@ fieldset.field {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  /* The widgets mustn't change when a scrollbar comes or goes */
+  scrollbar-gutter: stable;
 }
 
 /* Left to right, row by row. The grid has no fixed height, so that every row gets the height it needs. */
@@ -2267,14 +2389,15 @@ fieldset.field {
   contain: size;
 }
 
-/* Large screens: a fine grid, in which every box has its own size (set by the page). Later boxes move up into
-   free places. */
+/* Large screens: a fine grid, in which every box has its own size and place (set by the page). A wider window
+   leaves room to the right. */
 .home-grid.sized {
-  grid-template-columns: repeat(var(--home-columns), minmax(0, 1fr));
+  position: relative;
+  grid-template-columns: repeat(var(--home-columns), var(--home-step));
   grid-auto-rows: 10px;
-  grid-auto-flow: row dense;
   row-gap: 0;
   align-content: start;
+  justify-content: start;
   padding-bottom: 0;
 }
 
@@ -2288,6 +2411,89 @@ fieldset.field {
 .widget.resizing {
   z-index: 1;
   border-color: var(--accent);
+}
+
+/* A box that is dragged by its title bar */
+.sized > .widget > header {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.home-grid.dragging {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.home-grid.dragging,
+.sized.dragging > .widget > header,
+.sized.dragging > .widget > header button {
+  cursor: grabbing;
+}
+
+.sized > .widget.moving {
+  z-index: 3;
+  margin: 0;
+  border-color: var(--accent);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 55%);
+  opacity: 0.92;
+}
+
+.widget-placeholder {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px dashed var(--accent);
+}
+
+/* The icon of the title bar, which also moves the box with the arrow keys */
+.widget > header button.widget-grip {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 -2px;
+  padding: 2px;
+  background: transparent;
+  border: 0;
+  cursor: grab;
+}
+
+/* A narrow window on a large screen: one box below the other, as on phones, each as high as its content and at
+   most the normal height */
+.home-grid.stacked {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-items: start;
+}
+
+.stacked > .widget:not(.widget-stats) {
+  contain: none;
+  max-height: calc(340px * var(--font-scale));
+}
+
+.stacked :is(.widget-scroll, .widget-setup, .notes-box) {
+  flex: 0 1 auto;
+}
+
+/* A text field doesn't grow with its text: an invisible copy of the text in the same place sets the height */
+.stacked .notes-box {
+  display: grid;
+  grid-template: minmax(0, auto) / minmax(0, 1fr);
+  min-height: calc(90px * var(--font-scale));
+}
+
+.stacked .notes-box::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.stacked .notes-box::after,
+.stacked textarea.notes {
+  grid-area: 1 / 1;
+  padding: 6px 8px;
+  line-height: 1.45;
 }
 
 /* The corners that are dragged to resize a box */
@@ -2612,11 +2818,34 @@ textarea.notes {
   font-size: inherit;
 }
 
-.stat-block button {
+/* Pause and Stop of the hashing, at the bottom of System information */
+.stats-actions {
+  flex: none;
+}
+
+.stats-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 10px 7px;
+}
+
+.stats-actions button {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 4px;
+}
+
+/* Directly under the progress bar */
+.widget-scroll:has(+ .stats-actions > div) .home-stats {
+  padding-bottom: 5px;
+}
+
+/* Room for the corners */
+.sized .stats-actions > div {
+  padding-inline: 15px;
 }
 
 .disk + .disk {
@@ -2979,6 +3208,7 @@ textarea.notes {
   .topbar {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     padding: 4px 6px;
@@ -3118,6 +3348,11 @@ textarea.notes {
     font-size: calc(13.5px * var(--font-scale) * var(--chat-scale));
   }
 
+  /* Room for a finger */
+  .hub-topic:not(.open) {
+    height: calc(30px * var(--font-scale));
+  }
+
   .view.search {
     flex-direction: column;
   }
@@ -3227,7 +3462,8 @@ textarea.notes {
 
   /* Wide enough to tap */
   .widget .icon-button,
-  .color-row .icon-button {
+  .color-row .icon-button,
+  .adl-status .icon-button {
     min-width: 34px;
   }
 
@@ -3444,5 +3680,120 @@ textarea.notes {
   .settings-picker > * {
     flex: 1;
     min-width: 0;
+  }
+}
+
+/* ADL Search */
+
+.adl-options {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 5px 8px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+}
+
+.view-buttons.adl-buttons {
+  flex-wrap: wrap;
+}
+
+.adl-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adl-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adl-off .cell,
+.adl-off .row-title,
+.adl-off .row-detail {
+  color: var(--muted);
+}
+
+fieldset.adl-sizes {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.adl-sizes legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.adl-sizes label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.adl-sizes input,
+.adl-sizes select {
+  width: 100%;
+  min-width: 0;
+}
+
+.adl-test-result {
+  min-height: 1.4em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.adl-test-result.ok {
+  color: var(--dupe-shared);
+}
+
+/* Result folders in a file list */
+.tr.adl-result .cell,
+.tr.adl-result .row-title,
+.tree-row.adl .tree-name {
+  color: var(--dupe-finished);
+}
+
+/* What ADL Search is doing, below the path of a file list */
+.adl-status {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 6px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+}
+
+.adl-status > svg {
+  flex: none;
+}
+
+.adl-status > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.path-bar button.match-adl {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  white-space: nowrap;
+}
+
+/* A phone has no room for both words next to the path */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  .path-bar button.match-adl .match-word {
+    display: none;
   }
 }
