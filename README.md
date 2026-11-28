@@ -17,6 +17,7 @@ A Debian based Docker image of AirDC++ Web Client with:
    `daemon-failed-connections.patch`
 7. **ADL Search** as in the Windows client, with **Match ADL** in file lists, and a fix for a crash when file lists
    are read while they change – `daemon-adl-search.patch`
+8. **A fix for a crash** when the client reconnects to a hub – `daemon-hub-reconnect.patch`
 
 ## The web UI
 
@@ -123,8 +124,9 @@ Settings, web users and the synced data of the web UI are kept in the configurat
 
 ## What is different from the plain build
 
-Hub user commands, system uptime, syncing, emoticon packs, the transfer fix and ADL Search are **daemon** changes
-(C++). For the commands, the web UI asks the daemon for the `hub` and `hub_user` menus, so they show up in its menus.
+Hub user commands, system uptime, syncing, emoticon packs, the transfer fix, ADL Search and the reconnect fix are
+**daemon** changes (C++). For the commands, the web UI asks the daemon for the `hub` and `hub_user` menus, so they
+show up in its menus.
 These changes mean the image **cannot use the official release tarball**: the Dockerfile builds the daemon from
 source with the patches applied, and assembles the same layout as the official portable package
 (`airdcppd`, `dcppboot.xml`, `web-resources/`).
@@ -231,6 +233,17 @@ The patch also fixes a crash that the official daemon has: a web request for the
 it while the thread of the list was replacing it. Matching makes that happen much more easily. Such requests are now
 answered by the thread of the list, which means that they wait while the list is being loaded again.
 
+## Hub reconnects
+
+Before the official daemon connects to a hub again, it discards the old connection, whose own thread then deletes it.
+The daemon could still read the connection after that, which could crash it; in tests that kept reconnecting to many
+hubs this happened within seconds. `daemon-hub-reconnect.patch` changes three things:
+
+- Whether the connection's thread or the caller deletes it is decided before the thread can act.
+- The pointer to a discarded hub connection is cleared before the connection is deleted.
+- Web requests that ask whether a hub's certificate matched its keyprint get a stored result instead of reading
+  the connection. What the web API reports is unchanged.
+
 ## How the hub commands behave
 
 - Commands come from hubs (sent by the hub) and from the user's own saved commands, filtered for the hub
@@ -260,6 +273,7 @@ answered by the thread of the list, which means that they wait while the list is
 | `daemon-emoticon-packs.patch`     | daemon change: serves the emoticon packs of the configuration directory |
 | `daemon-failed-connections.patch` | daemon fix: failed transfers with nothing left to download are removed  |
 | `daemon-adl-search.patch`         | daemon change: ADL Search; fix for a crash when reading file lists      |
+| `daemon-hub-reconnect.patch`      | daemon fix: crash when reconnecting to a hub                            |
 | `list-runtime-deps.sh`            | finds the runtime library packages during the build                     |
 | `entrypoint.sh`, `.airdcpp/`      | container entrypoint and default config                                 |
 | `build.sh`                        | builds the image, without cache; uploads nothing                        |
