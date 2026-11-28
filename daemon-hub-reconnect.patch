@@ -1,0 +1,87 @@
+diff --git a/airdcpp-core/airdcpp/connection/socket/BufferedSocket.cpp b/airdcpp-core/airdcpp/connection/socket/BufferedSocket.cpp
+index 23c16edd..94615622 100644
+--- a/airdcpp-core/airdcpp/connection/socket/BufferedSocket.cpp
++++ b/airdcpp-core/airdcpp/connection/socket/BufferedSocket.cpp
+@@ -553,13 +553,19 @@ void BufferedSocket::fail(const string& aError) {
+ }
+ 
+ void BufferedSocket::shutdown(const Callback& f) {
++	bool deleteHere = false;
++
+ 	{
+ 		Lock l(cs);
+ 		disconnecting = true;
+ 		addTask(SHUTDOWN, f ? make_unique<CallData>(f) : nullptr);
++
++		// Must be read while holding the lock: the socket thread needs it to receive the task, after which
++		// it deletes this object. Without a thread there is nobody else to do that.
++		deleteHere = !threadStarted;
+ 	}
+ 
+-	if (!threadStarted) {
++	if (deleteHere) {
+ 		delete this;
+ 	}
+ }
+diff --git a/airdcpp-core/airdcpp/hub/Client.cpp b/airdcpp-core/airdcpp/hub/Client.cpp
+index 8596dec8..32f7b946 100644
+--- a/airdcpp-core/airdcpp/hub/Client.cpp
++++ b/airdcpp-core/airdcpp/hub/Client.cpp
+@@ -200,7 +200,16 @@ bool Client::isActiveV6() const noexcept {
+ void Client::destroySocket(const AsyncF& aShutdownAction) noexcept {
+ 	state = STATE_DISCONNECTED;
+ 
+-	BufferedSocket::putSocket(sock, aShutdownAction);
++	auto oldSocket = sock;
++	if (oldSocket && !aShutdownAction) {
++		// The socket deletes itself, and until there is a new one, web requests may still ask the hub about its
++		// connection, so the pointer is cleared first. A running callback of the socket still needs the pointer:
++		// removing the listeners waits for it. (With a shutdown action, the action clears the pointer.)
++		oldSocket->removeListeners();
++		sock = nullptr;
++	}
++
++	BufferedSocket::putSocket(oldSocket, aShutdownAction);
+ }
+ 
+ void Client::connect(bool withKeyprint) noexcept {
+@@ -466,6 +475,10 @@ void Client::doRedirect() noexcept {
+ }
+ 
+ void Client::on(BufferedSocketListener::Failed, const string& aLine) noexcept {
++	// Checked here, on the thread of the socket. Web requests ask for the result from other threads, while the
++	// socket may be closing or already deleted, so they must not read it from the socket.
++	keyprintMismatch = sock && !sock->isKeyprintMatch();
++
+ 	updateCounts(true);
+ 	clearUsers();
+ 
+@@ -477,10 +490,13 @@ void Client::on(BufferedSocketListener::Failed, const string& aLine) noexcept {
+ 	}
+ 
+ 	fire(ClientListener::Disconnected(), getHubUrl(), aLine);
++
++	// The socket is closed after this, and a closed socket reports no mismatch
++	keyprintMismatch = false;
+ }
+ 
+ bool Client::isKeyprintMismatch() const noexcept {
+-	return sock && !sock->isKeyprintMatch();
++	return keyprintMismatch;
+ }
+ 
+ void Client::callAsync(AsyncF f) noexcept {
+diff --git a/airdcpp-core/airdcpp/hub/Client.h b/airdcpp-core/airdcpp/hub/Client.h
+index 87f54171..7d33ed8e 100644
+--- a/airdcpp-core/airdcpp/hub/Client.h
++++ b/airdcpp-core/airdcpp/hub/Client.h
+@@ -275,6 +275,9 @@ private:
+ 
+ 	atomic<State> state { STATE_DISCONNECTED };
+ 
++	// Set while the failure of a connection is being reported, as that's as long as its socket knows the result
++	atomic<bool> keyprintMismatch { false };
++
+ 	const string hubUrl;
+ 	string address;
+ 	string ip;
