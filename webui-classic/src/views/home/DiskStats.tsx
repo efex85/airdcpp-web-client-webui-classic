@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { ShareRoot } from '../../api/settingsTypes';
 import { Progress } from '../../components/Progress';
 import { useAccess } from '../../lib/access';
-import { diskFolderNames, diskIsLow, diskUsedPercent, groupDisks, type Disk, type DiskInfo } from '../../lib/disks';
+import { diskIsLow, diskUsedPercent, groupDisks, type Disk, type DiskInfo } from '../../lib/disks';
 import { formatSize } from '../../lib/format';
 import { useHeld } from '../../lib/useSelecting';
 import { useApp } from '../../store/app';
@@ -69,7 +69,6 @@ export const DiskStats = ({ active, held }: { active: boolean; held: boolean }) 
       </header>
       {disks.map((disk) => (
         <div className="disk" key={disk.folders[0]!.path} title={disk.folders.map((f) => f.path).join('\n')}>
-          <div>{diskFolderNames(disk.folders)}</div>
           <Progress
             value={diskUsedPercent(disk)}
             low={diskIsLow(disk)}

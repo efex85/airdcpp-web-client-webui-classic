@@ -247,6 +247,32 @@ textarea[aria-invalid='true'] {
   background: var(--border-strong);
 }
 
+/* The Away button of the Windows client: pressed in while away, with a "z" if the client turned it on by itself */
+.tool.away {
+  position: relative;
+}
+
+.tool.away img {
+  display: block;
+  margin: auto;
+}
+
+.tool.away[aria-pressed='true'] {
+  background: var(--select);
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 50%);
+}
+
+.away-idle {
+  position: absolute;
+  top: -1px;
+  right: 1px;
+  font: 900 12px/1 Arial, sans-serif;
+  color: var(--yellow);
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+  pointer-events: none;
+}
+
 .tabbar {
   user-select: none;
   display: flex;
@@ -2849,12 +2875,7 @@ textarea.notes {
 }
 
 .disk + .disk {
-  margin-top: 2px;
-}
-
-.disk > div {
-  overflow-wrap: anywhere;
-  color: var(--muted);
+  margin-top: 4px;
 }
 
 .home-stats table {

@@ -43,15 +43,6 @@ export const groupDisks = (folders: DiskFolder[], infos: DiskInfo[]): Disk[] => 
   return disks;
 };
 
-const NAMES_SHOWN = 3;
-
-/** "Download folder, Movies, Music + 2 more" */
-export const diskFolderNames = (folders: DiskFolder[]): string => {
-  const names = [...new Set(folders.map((f) => f.name))];
-  const more = names.length - NAMES_SHOWN;
-  return names.slice(0, NAMES_SHOWN).join(', ') + (more > 0 ? ` + ${more} more` : '');
-};
-
 export const diskUsedPercent = ({ free, total }: Disk): number =>
   total > 0 ? Math.min(100, Math.max(0, (1 - free / total) * 100)) : 0;
 

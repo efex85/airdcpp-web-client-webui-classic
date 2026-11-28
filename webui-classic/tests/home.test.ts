@@ -16,7 +16,7 @@ import {
   widthUnits,
 } from '../src/lib/widgetSizes';
 import type { HashStats } from '../src/api/settingsTypes';
-import { diskFolderNames, diskIsLow, diskUsedPercent, groupDisks } from '../src/lib/disks';
+import { diskIsLow, diskUsedPercent, groupDisks } from '../src/lib/disks';
 import { hashingBusy, hashingProgress, hashingStatus, hashingText } from '../src/lib/hashing';
 import { isRememberedSearch, recentSearches } from '../src/lib/searchHistory';
 import { emptyResultText, progressIsTimed, RESULT_WAIT } from '../src/lib/searchProgress';
@@ -336,9 +336,7 @@ describe('disk space', () => {
     expect(diskIsLow(disks[0]!)).toBe(false);
   });
 
-  it('names the folders and warns about a full disk', () => {
-    expect(diskFolderNames(folders)).toBe('Download folder, Music, Films + 2 more');
-    expect(diskFolderNames([folders[1]!, folders[1]!])).toBe('Music');
+  it('warns about a full disk', () => {
     expect(diskUsedPercent({ folders, free: 25, total: 100 })).toBe(75);
     expect(diskIsLow({ folders, free: 9, total: 100 })).toBe(true);
     expect(diskIsLow({ folders, free: 10, total: 100 })).toBe(false);

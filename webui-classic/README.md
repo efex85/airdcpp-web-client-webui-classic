@@ -66,6 +66,22 @@ changed, depends on the permissions of the web user.
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
 
+## Away mode
+
+The button with two people and a clock, left of **Settings** in the toolbar, turns away mode on and off. It shows the
+state of the client:
+
+| Button                  | State                                                                                |
+|-------------------------|--------------------------------------------------------------------------------------|
+| not pressed             | not away                                                                             |
+| pressed                 | away: turned on by you                                                               |
+| pressed, with a **z**   | idle away: turned on by the client after the time set under **Away mode** in Settings |
+
+Hover over the button for the state in words. The File menu and the keyboard shortcut **Away mode on or off** do the
+same; on a phone, use the File menu. Idle away ends when the client hears that you are using the web UI again, which
+can take up to a minute. The picture is the one of the Windows client
+([airdcpp-windows](https://github.com/airdcpp/airdcpp-windows), GPL-3.0), where the button doesn't mark idle away.
+
 ## Hub name and topic
 
 The top line of a hub chat, just below the toolbar and level with the column headings of the user list, shows the name
@@ -180,10 +196,10 @@ empties the hashing queue; a later share refresh adds the files again. The secti
 share, and the buttons the permission to edit it.
 
 **Disk space** shows the free and total space for the download folder and the shared folders (the latter with the
-permission to view the share). The bar turns red when less than a tenth is free. The client doesn't tell which disk
-a folder is on, so folders that report the same size and free space share a line; hover over it to see their paths.
-In Docker, folders on one disk of the host therefore normally appear together. A folder that is missing shows the
-numbers of the disk where its path would be.
+permission to view the share), as one bar per disk; hover over a bar to see the paths of its folders. The bar turns
+red when less than a tenth is free. The client doesn't tell which disk a folder is on, so folders that report the same
+size and free space share a bar. In Docker, folders on one disk of the host therefore normally appear together. A
+folder that is missing shows the numbers of the disk where its path would be.
 
 ### Recent PMs and searches
 
@@ -287,6 +303,9 @@ of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
   web app button in the address bar of the app's only window: this moves the page back into Firefox and removes the app.
   Reload the page there, and add it to the taskbar again. This also applies to an app that was made with an earlier
   version of this web UI or with the official one.
+- Firefox keeps its web apps, with their icons, in a list of its own. Clearing the browsing data doesn't remove them,
+  and removing one only in Windows may leave it in the list; adding the page again then brings back the old icon. All
+  web apps of one host name count as the same one, whatever their port.
 - How the browsers use the manifest differs. It was checked with Chromium; for Firefox it follows the published source
   of Firefox.
 

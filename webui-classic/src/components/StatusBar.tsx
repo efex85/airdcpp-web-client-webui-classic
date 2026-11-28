@@ -19,7 +19,7 @@ export const StatusBar = () => {
       <button type="button" className="status-log grow" title={lastEvent?.text} onClick={() => showWindow('syslog')}>
         {lastEvent && `[${formatTime(lastEvent.time)}] ${lastEvent.text}`}
       </button>
-      {away && (
+      {away !== 'off' && (
         <button type="button" className="status-away" title="Away mode is on" onClick={() => void toggleAway()}>
           <Moon size={11} /> Away
         </button>
