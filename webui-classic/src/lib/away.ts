@@ -8,7 +8,7 @@ export const awayState = (id: unknown): AwayState => (id === 'manual' || id === 
 
 /** Tooltips of the toolbar button */
 export const AWAY_HINTS: Record<AwayState, string> = {
-  off: 'Away mode is off. Click to turn it on',
-  manual: 'Away. Click to turn away mode off',
-  idle: 'Idle away. Click to turn away mode off',
+  off: 'Away mode: off',
+  manual: 'Away mode: on',
+  idle: 'Away mode: idle',
 };

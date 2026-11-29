@@ -16,7 +16,16 @@ import {
 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import awayIcon from '../assets/icons/away.png';
-import { closeWindow, openOwnList, openSearch, quickConnect, reconnectHub, refreshShare, showWindow } from '../actions';
+import {
+  closeWindow,
+  openOwnList,
+  openSearch,
+  quickConnect,
+  reconnectHub,
+  refreshShare,
+  showWindow,
+  toggleWindow,
+} from '../actions';
 import { favoriteMenu, refreshMenu, toggleAway, toggleTransferPane } from '../actions/mainMenu';
 import { AWAY_HINTS } from '../lib/away';
 import { useApp, windowId, windowType } from '../store/app';
@@ -98,14 +107,14 @@ export const Toolbar = () => {
           title="Home"
           icon={<House size={size} className="i-info" />}
           pressed={active === 'home'}
-          onClick={() => showWindow('home')}
+          onClick={() => toggleWindow('home')}
         />
       )}
       <Button
         title="Favorite hubs"
         icon={<Star size={size} className="i-star" />}
         pressed={active === 'favorites'}
-        onClick={() => showWindow('favorites')}
+        onClick={() => toggleWindow('favorites')}
       />
       <Dropdown title="Connect to a favorite hub" menu={() => ({ entries: favoriteMenu() })} />
       <Button title="Quick connect" icon={<Zap size={size} className="i-warn" />} onClick={() => void quickConnect()} />
@@ -114,13 +123,13 @@ export const Toolbar = () => {
         title="Download queue"
         icon={<Download size={size} className="i-down" />}
         pressed={active === 'queue'}
-        onClick={() => showWindow('queue')}
+        onClick={() => toggleWindow('queue')}
       />
       <Button
         title="ADL Search"
         icon={<ListFilter size={size} className="i-search" />}
         pressed={active === 'adl'}
-        onClick={() => showWindow('adl')}
+        onClick={() => toggleWindow('adl')}
       />
       <Button
         title="Show the transfer pane"

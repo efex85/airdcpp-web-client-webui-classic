@@ -20,7 +20,7 @@ between devices, the emoticon packs and ADL Search need daemon patches of this i
 | Download queue   | priorities, pause and resume all, files and sources of a bundle, remove a user, rescan or force in share after a failed content check, remove completed            |
 | Transfers        | window and optional bottom pane; remove a file or a user from the queue                                                                                            |
 | ADL Search       | searches that are matched against file lists                                                                                                                       |
-| Favorite hubs    | add, connect and edit favorite hubs; the **Share profile** column shows each hub's share (a connected hub switches within about a minute of a change)              |
+| Favorite hubs    | add, connect and edit favorite hubs, with their **User description** and **Share profile** (a connected hub switches share within about a minute of a change)      |
 | System log       |                                                                                                                                                                    |
 | Settings         | see below                                                                                                                                                          |
 
@@ -65,6 +65,9 @@ changed, depends on the permissions of the web user.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
+- The toolbar buttons **Home**, **Favorite hubs**, **Download queue** and **ADL Search** open their window, or switch
+  to it if it is open already. Click the button again while the window is shown to close it. The same names in the
+  menus, and their keyboard shortcuts, only show the window.
 
 ## Away mode
 
@@ -77,9 +80,9 @@ state of the client:
 | pressed                 | away: turned on by you                                                               |
 | pressed, with a **z**   | idle away: turned on by the client after the time set under **Away mode** in Settings |
 
-Hover over the button for the state in words. The File menu and the keyboard shortcut **Away mode on or off** do the
-same; on a phone, use the File menu. Idle away ends when the client hears that you are using the web UI again, which
-can take up to a minute. The picture is the one of the Windows client
+Hover over the button to read **Away mode: on**, **off** or **idle**. The File menu and the keyboard shortcut **Away
+mode on or off** do the same; on a phone, use the File menu. Idle away ends when the client hears that you are using
+the web UI again, which can take up to a minute. The picture is the one of the Windows client
 ([airdcpp-windows](https://github.com/airdcpp/airdcpp-windows), GPL-3.0), where the button doesn't mark idle away.
 
 ## Hub name and topic
@@ -189,11 +192,11 @@ elsewhere. The buttons keep working.
 ### Hashing and disk space
 
 **Hashing** shows the speed and the time left, the files and the amount of data left, and how far the client has
-come with what is queued. Its buttons are at the bottom right of the widget, below the progress bar; they stay
-there in a box that you made higher or lower. **Pause** takes effect when the current file is done; **Resume**
-continues. The client also pauses hashing by itself while it refreshes the share. **Stop** asks first and then
-empties the hashing queue; a later share refresh adds the files again. The section needs the permission to view the
-share, and the buttons the permission to edit it.
+come with what is queued. Its buttons are directly under the progress bar, to the right, also in a box that you
+made higher; in a lower box they scroll with the rest of the information. **Pause** takes effect when the current
+file is done; **Resume** continues. The client also pauses hashing by itself while it refreshes the share. **Stop**
+asks first and then empties the hashing queue; a later share refresh adds the files again. The section needs the
+permission to view the share, and the buttons the permission to edit it.
 
 **Disk space** shows the free and total space for the download folder and the shared folders (the latter with the
 permission to view the share), as one bar per disk; hover over a bar to see the paths of its folders. The bar turns

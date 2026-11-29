@@ -7,7 +7,7 @@ describe('away mode', () => {
     expect(awayState(undefined)).toBe('off');
   });
 
-  it('describes each state', () => {
-    expect(new Set(Object.values(AWAY_HINTS)).size).toBe(3);
+  it('names each state in the tooltip', () => {
+    expect(AWAY_HINTS).toEqual({ off: 'Away mode: off', manual: 'Away mode: on', idle: 'Away mode: idle' });
   });
 });

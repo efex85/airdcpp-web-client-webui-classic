@@ -2849,34 +2849,23 @@ textarea.notes {
   font-size: inherit;
 }
 
-/* Pause and Stop of the hashing, at the bottom of System information */
-.stats-actions {
-  flex: none;
-}
-
-.stats-actions > div {
+/* Pause and Stop of the hashing, under its progress bar */
+.hash-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  padding: 0 10px 7px;
 }
 
-.stats-actions button {
+.hash-actions button {
   display: inline-flex;
-  flex: none;
   align-items: center;
   gap: 4px;
 }
 
-/* Directly under the progress bar */
-.widget-scroll:has(+ .stats-actions > div) .home-stats {
-  padding-bottom: 5px;
-}
-
 /* Room for the corners */
-.sized .stats-actions > div {
-  padding-inline: 15px;
+.sized .home-stats {
+  padding-bottom: 15px;
 }
 
 .disk + .disk {

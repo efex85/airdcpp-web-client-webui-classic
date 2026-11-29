@@ -359,3 +359,12 @@ export const showWindow = (key: 'home' | 'syslog' | 'favorites' | 'queue' | 'tra
   openTab(key);
   activate(key);
 };
+
+/** Opens the window or switches to it; closes it if it is the one that is shown */
+export const toggleWindow = (key: Parameters<typeof showWindow>[0]) => {
+  if (useApp.getState().active === key) {
+    void closeWindow(key);
+  } else {
+    showWindow(key);
+  }
+};

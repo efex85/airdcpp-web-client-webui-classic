@@ -62,6 +62,7 @@ const columns = (profiles: ShareProfile[] | undefined): Column<FavoriteHub>[] =>
   },
   { id: 'description', title: 'Description', width: 220, value: (h) => h.hub_description },
   { id: 'nick', title: 'Nick', width: 130, value: (h) => h.nick },
+  { id: 'user_description', title: 'User description', width: 150, value: (h) => h.user_description },
   { id: 'address', title: 'Address', width: 280, mobile: 'detail', value: (h) => h.hub_url },
   {
     id: 'share',
