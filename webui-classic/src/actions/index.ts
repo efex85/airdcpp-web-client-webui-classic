@@ -3,7 +3,7 @@ import type { FilelistSession, HintedUser, HubSession, PrivateChatSession } from
 import { openTab, removeTab, reportError, toast, useApp, windowType, activate, windowId, type SearchTab } from '../store/app';
 import { releaseHubUsers, socket } from '../store/session';
 import { confirm, showDialog, type MenuEntry } from '../store/ui';
-import { closeSearch } from '../store/search';
+import { closeSearch, getSearch } from '../store/search';
 import { confirmDiscard, useSettingsNav } from '../store/settingsNav';
 import { remoteMenu } from './menus';
 import { lastSegment } from '../lib/path';
@@ -288,6 +288,18 @@ export const openSearch = (initial?: SearchTab['initial']) => {
     searches: [...s.searches, { key, title: initial?.pattern || 'Search', initial }],
   }));
   openTab(key);
+};
+
+/** Shows a search window that hasn't been used yet, or opens one: asking again doesn't pile up empty windows */
+export const openUnusedSearch = () => {
+  const { searches, active } = useApp.getState();
+  const unused = searches.filter((s) => !s.initial && !getSearch(s.key).started);
+  const target = unused.find((s) => s.key === active) ?? unused.at(-1);
+  if (target) {
+    openTab(target.key);
+  } else {
+    openSearch();
+  }
 };
 
 export const closeWindow = async (key: string) => {

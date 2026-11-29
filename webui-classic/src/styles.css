@@ -3281,7 +3281,7 @@ textarea.notes {
     width: min(310px, 86vw);
     height: 100%;
     padding-top: env(safe-area-inset-top);
-    overflow: auto;
+    overflow: hidden;
     background: var(--chrome);
     border-right: 1px solid var(--border-strong);
   }
@@ -3294,10 +3294,66 @@ textarea.notes {
     border-bottom: 1px solid var(--border-strong);
   }
 
+  /* The list of windows scrolls between the menus and the buttons at the bottom */
   .drawer ul {
+    flex: 1;
+    min-height: 0;
     margin: 0;
     padding: 0;
+    overflow: auto;
     list-style: none;
+  }
+
+  .drawer-quick {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    flex: none;
+    gap: 6px;
+    padding: 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .drawer-quick button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 2px;
+  }
+
+  .drawer-quick button:is([aria-pressed='true'], [aria-current]) {
+    background: var(--select);
+    border-color: var(--accent);
+  }
+
+  .drawer-quick button[aria-pressed='true'] {
+    box-shadow: inset 0 1px 3px rgb(0 0 0 / 50%);
+  }
+
+  /* Room beside the picture for the "z" of idle away */
+  .quick-icon {
+    position: relative;
+    display: flex;
+    flex: none;
+    padding: 0 6px;
+  }
+
+  .quick-icon .away-idle {
+    top: -3px;
+    right: -1px;
+  }
+
+  .quick-title {
+    max-width: 100%;
+    /* Follows the text size as far as the names fit side by side */
+    font-size: min(calc(12px * var(--font-scale)), 14px, 3.9vw);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .drawer li {
@@ -3551,6 +3607,31 @@ textarea.notes {
 
   .app .view-status {
     justify-content: flex-end;
+  }
+
+  /* A lower row of buttons in the menu, with the names beside the pictures */
+  .app .drawer {
+    width: min(380px, 86vw);
+  }
+
+  .app .drawer-quick {
+    grid-template-columns: repeat(4, auto);
+    gap: 4px;
+    padding-block: 4px max(4px, env(safe-area-inset-bottom));
+  }
+
+  .app .drawer-quick button {
+    flex-direction: row;
+    gap: 1px;
+    min-height: 40px;
+  }
+
+  .app .quick-icon {
+    padding: 0 4px;
+  }
+
+  .app .quick-icon .away-idle {
+    right: -3px;
   }
 
   .app .segmented,

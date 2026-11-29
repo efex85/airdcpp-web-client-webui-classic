@@ -8,6 +8,7 @@ import { windowInfo } from '../lib/windows';
 import { activate, useApp } from '../store/app';
 import { colorsDoc, useDoc } from '../store/docs';
 import { openMenu } from '../store/ui';
+import { QuickBar } from './QuickBar';
 
 export const MobileBar = () => {
   const state = useApp();
@@ -94,6 +95,7 @@ export const MobileBar = () => {
                 );
               })}
             </ul>
+            <QuickBar onOpen={() => setOpen(false)} />
           </aside>
         </div>
       )}

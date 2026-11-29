@@ -81,9 +81,10 @@ state of the client:
 | pressed, with a **z**   | idle away: turned on by the client after the time set under **Away mode** in Settings |
 
 Hover over the button to read **Away mode: on**, **off** or **idle**. The File menu and the keyboard shortcut **Away
-mode on or off** do the same; on a phone, use the File menu. Idle away ends when the client hears that you are using
-the web UI again, which can take up to a minute. The picture is the one of the Windows client
-([airdcpp-windows](https://github.com/airdcpp/airdcpp-windows), GPL-3.0), where the button doesn't mark idle away.
+mode on or off** do the same; on a phone, use the button at the bottom of the menu, or the File menu. Idle away ends
+when the client hears that you are using the web UI again, which can take up to a minute. The picture is the one of
+the Windows client ([airdcpp-windows](https://github.com/airdcpp/airdcpp-windows), GPL-3.0), where the button
+doesn't mark idle away.
 
 ## Hub name and topic
 
@@ -548,6 +549,15 @@ If your mouse software gives the buttons another job, the browser never hears of
 
 On a phone the layout changes to one window at a time. The menu button opens the window list and menus,
 **⋮** opens the menu of a row and a long press starts selecting several rows.
+
+At the bottom of that menu are four buttons that stay in place while the list of windows scrolls:
+
+- **Away** turns away mode on and off; the menu stays open. The button is marked while you are away, with a **z** when
+  the client turned it on by itself (see [Away mode](#away-mode)).
+- **Search** opens a search window. If one that you haven't searched with is already open, it is shown instead.
+- **Queue** and **Transfers** show the download queue and the transfers.
+
+The button of the window that is shown is marked; close windows with the **×** buttons.
 
 ### Long names
 

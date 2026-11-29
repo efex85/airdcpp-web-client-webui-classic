@@ -15,7 +15,6 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
-import awayIcon from '../assets/icons/away.png';
 import {
   closeWindow,
   openOwnList,
@@ -31,6 +30,7 @@ import { AWAY_HINTS } from '../lib/away';
 import { useApp, windowId, windowType } from '../store/app';
 import { openSettings } from '../store/settingsNav';
 import { openMenu, type MenuEntry } from '../store/ui';
+import { AwayIcon } from './AwayIcon';
 
 interface ButtonProps {
   title: string;
@@ -158,16 +158,7 @@ export const Toolbar = () => {
         title="Away mode"
         hint={AWAY_HINTS[away]}
         className="away"
-        icon={
-          <>
-            <img src={awayIcon} alt="" width={20} height={20} draggable={false} />
-            {away === 'idle' && (
-              <span className="away-idle" aria-hidden="true">
-                z
-              </span>
-            )}
-          </>
-        }
+        icon={<AwayIcon state={away} />}
         pressed={away !== 'off'}
         onClick={() => void toggleAway()}
       />
