@@ -239,8 +239,12 @@ export const removeTab = (key: string) => {
     const tabs = s.tabs.filter((t) => t !== key);
     history = history.filter((t) => t !== key);
     const active = s.active === key ? windowAfterClose(history, tabs, index) : s.active;
+    // The messages of a closed session aren't needed anymore. The system log goes on while its window is closed.
     const messages = { ...s.messages };
-    delete messages[key];
+    if (key !== 'syslog') {
+      delete messages[key];
+    }
+
     return { tabs, active, messages, searches: s.searches.filter((x) => x.key !== key) };
   });
   persistTabs();
@@ -270,7 +274,7 @@ export const dismissToast = (id: number) =>
 export const reportError = (action: string) => (error: unknown) =>
   toast(`${action}: ${error instanceof Error ? error.message : String(error)}`, true);
 
-const MAX_MESSAGES = 1000;
+export const MAX_MESSAGES = 1000;
 const messageId = (m: MessageWrapper) => (m.chat_message ?? m.log_message)!.id;
 
 export const appendMessage = (key: string, message: MessageWrapper) => {

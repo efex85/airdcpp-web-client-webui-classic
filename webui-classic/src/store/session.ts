@@ -19,6 +19,7 @@ import { loadFavoriteDirectories } from '../actions/download';
 import {
   appendMessage,
   applyHomeSetting,
+  MAX_MESSAGES,
   mergeHistory,
   openTab,
   removeTab,
@@ -150,7 +151,7 @@ const syncEvents = async () => {
   ]);
 
   const [messages, counts] = await Promise.all([
-    socket.get<LogMessage[]>('events/500'),
+    socket.get<LogMessage[]>(`events/${MAX_MESSAGES}`),
     socket.get('events/counts'),
   ]);
   mergeHistory(

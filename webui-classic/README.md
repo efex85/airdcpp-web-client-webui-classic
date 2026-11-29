@@ -21,7 +21,7 @@ between devices, the emoticon packs and ADL Search need daemon patches of this i
 | Transfers        | window and optional bottom pane; remove a file or a user from the queue                                                                                            |
 | ADL Search       | searches that are matched against file lists                                                                                                                       |
 | Favorite hubs    | add, connect and edit favorite hubs, with their **User description** and **Share profile** (a connected hub switches share within about a minute of a change)      |
-| System log       |                                                                                                                                                                    |
+| System log       | goes on while its window is closed; the client keeps the latest 100 messages unless you change that (see [System log](#system-log))                                |
 | Settings         | see below                                                                                                                                                          |
 
 ## Settings
@@ -212,6 +212,20 @@ The client keeps 15 private chats and 10 searches unless you change that under *
 lowered number of searches fully applies after a restart of the client).
 Searches are saved by this web UI from this version on, including searches started from a feed entry; searches for
 a file hash aren't saved.
+
+## System log
+
+Closing the System log window doesn't stop the log: messages that arrive meanwhile are there when you open it
+again, and the status bar keeps showing the latest one.
+
+The log belongs to the client, not to the browser, so it also goes on while the page is closed or you're logged out:
+
+- The client keeps the latest **100** messages for the web UI. To see further back after being away, raise
+  **Settings → View → Histories → System log** (the web UI shows up to 1000). The change counts for messages from
+  then on.
+- That memory is emptied when the client restarts, and by "Clear the system log" in the log's context menu.
+- The client also writes system messages to a file by default (**Settings → System → Logging**, "%Y-%m-system.log"
+  in the log folder). That file isn't affected by a restart or by clearing.
 
 ## Searching
 
