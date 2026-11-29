@@ -1,15 +1,19 @@
 import { Pencil, Plug, Plus, Star, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { connectHub, copyText } from '../actions';
 import type { ShareProfile } from '../api/settingsTypes';
 import type { FavoriteHub } from '../api/types';
 import { DataTable, type Column } from '../components/DataTable';
 import { showForm } from '../components/forms/FormDialog';
 import { favoriteHubForm } from '../actions/favoriteHubForm';
+import { activeShare } from '../lib/shareProfiles';
 import { openTab, reportError } from '../store/app';
 import { useLiveList } from '../store/live';
 import { favorites, socket } from '../store/session';
 import { confirm } from '../store/ui';
+import { useApiData } from './settings/data';
+
+const PROFILE_EVENTS = ['added', 'updated', 'removed'].map((e) => `share_profiles/share_profile_${e}`);
 
 const isOnline = (hub: FavoriteHub) => !!hub.connect_state.current_hub_id;
 
@@ -36,7 +40,7 @@ const remove = async (hubs: FavoriteHub[]) => {
   }
 };
 
-const COLUMNS: Column<FavoriteHub>[] = [
+const columns = (profiles: ShareProfile[] | undefined): Column<FavoriteHub>[] => [
   { id: 'name', title: 'Name', width: 220, value: (h) => h.name },
   {
     id: 'auto',
@@ -58,12 +62,24 @@ const COLUMNS: Column<FavoriteHub>[] = [
   },
   { id: 'description', title: 'Description', width: 220, value: (h) => h.hub_description },
   { id: 'nick', title: 'Nick', width: 130, value: (h) => h.nick },
+  { id: 'user_description', title: 'User description', width: 150, value: (h) => h.user_description },
   { id: 'address', title: 'Address', width: 280, mobile: 'detail', value: (h) => h.hub_url },
+  {
+    id: 'share',
+    title: 'Share profile',
+    width: 150,
+    mobile: 'detail',
+    keep: true,
+    value: (h) => activeShare(h.share_profile.id, profiles, h.share_profile.str),
+  },
   { id: 'status', title: 'Status', width: 140, mobile: 'right', value: (h) => h.connect_state.str },
 ];
 
 export const FavoriteHubs = () => {
-  const hubs = useLiveList(favorites);
+  const list = useLiveList(favorites);
+  const { data: profiles } = useApiData<ShareProfile[]>('share_profiles', PROFILE_EVENTS);
+  // A new list when the profiles change, as the table only sorts again for new items
+  const hubs = useMemo(() => [...list], [list, profiles]);
   const [selected, setSelected] = useState<number[]>([]);
   const current = hubs.filter((h) => selected.includes(h.id));
 
@@ -73,7 +89,7 @@ export const FavoriteHubs = () => {
         <DataTable
           id="favorites"
           label="Favorite hubs"
-          columns={COLUMNS}
+          columns={columns(profiles)}
           items={hubs}
           itemKey={(h) => String(h.id)}
           icon={(h) => <Star size={13} className={isOnline(h) ? 'i-star' : 'i-muted'} />}

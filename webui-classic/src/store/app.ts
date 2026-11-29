@@ -10,6 +10,7 @@ import type {
   TransferStats,
   ViewFile,
 } from '../api/types';
+import type { AwayState } from '../lib/away';
 import { startupTabs, type StartupSettings } from '../lib/startup';
 import { load, save } from '../lib/storage';
 import { mergeOrder, moveItem, orderTabs, savedIndex, savedTabId } from '../lib/tabOrder';
@@ -74,7 +75,7 @@ export interface AppState {
   stats: Partial<TransferStats>;
   hubStats: { total_users?: number; total_share?: number } | null;
   shareSize: number | null;
-  away: boolean;
+  away: AwayState;
 
   showTransfers: boolean;
   toasts: Toast[];
@@ -105,7 +106,7 @@ export const useApp = create<AppState>(() => ({
   stats: {},
   hubStats: null,
   shareSize: null,
-  away: false,
+  away: 'off',
   showTransfers: load('showTransfers', true),
   toasts: [],
 }));

@@ -247,6 +247,32 @@ textarea[aria-invalid='true'] {
   background: var(--border-strong);
 }
 
+/* The Away button of the Windows client: pressed in while away, with a "z" if the client turned it on by itself */
+.tool.away {
+  position: relative;
+}
+
+.tool.away img {
+  display: block;
+  margin: auto;
+}
+
+.tool.away[aria-pressed='true'] {
+  background: var(--select);
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 50%);
+}
+
+.away-idle {
+  position: absolute;
+  top: -1px;
+  right: 1px;
+  font: 900 12px/1 Arial, sans-serif;
+  color: var(--yellow);
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+  pointer-events: none;
+}
+
 .tabbar {
   user-select: none;
   display: flex;
@@ -825,6 +851,11 @@ textarea[aria-invalid='true'] {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.row-detail > span.keep {
+  flex: none;
+  max-width: 60%;
 }
 
 .row-detail {
@@ -2818,43 +2849,27 @@ textarea.notes {
   font-size: inherit;
 }
 
-/* Pause and Stop of the hashing, at the bottom of System information */
-.stats-actions {
-  flex: none;
-}
-
-.stats-actions > div {
+/* Pause and Stop of the hashing, under its progress bar */
+.hash-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  padding: 0 10px 7px;
 }
 
-.stats-actions button {
+.hash-actions button {
   display: inline-flex;
-  flex: none;
   align-items: center;
   gap: 4px;
 }
 
-/* Directly under the progress bar */
-.widget-scroll:has(+ .stats-actions > div) .home-stats {
-  padding-bottom: 5px;
-}
-
 /* Room for the corners */
-.sized .stats-actions > div {
-  padding-inline: 15px;
+.sized .home-stats {
+  padding-bottom: 15px;
 }
 
 .disk + .disk {
-  margin-top: 2px;
-}
-
-.disk > div {
-  overflow-wrap: anywhere;
-  color: var(--muted);
+  margin-top: 4px;
 }
 
 .home-stats table {

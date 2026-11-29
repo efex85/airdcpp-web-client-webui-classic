@@ -15,8 +15,19 @@ import {
   Zap,
 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
-import { closeWindow, openOwnList, openSearch, quickConnect, reconnectHub, refreshShare, showWindow } from '../actions';
-import { favoriteMenu, refreshMenu, toggleTransferPane } from '../actions/mainMenu';
+import awayIcon from '../assets/icons/away.png';
+import {
+  closeWindow,
+  openOwnList,
+  openSearch,
+  quickConnect,
+  reconnectHub,
+  refreshShare,
+  showWindow,
+  toggleWindow,
+} from '../actions';
+import { favoriteMenu, refreshMenu, toggleAway, toggleTransferPane } from '../actions/mainMenu';
+import { AWAY_HINTS } from '../lib/away';
 import { useApp, windowId, windowType } from '../store/app';
 import { openSettings } from '../store/settingsNav';
 import { openMenu, type MenuEntry } from '../store/ui';
@@ -27,13 +38,16 @@ interface ButtonProps {
   onClick: () => void;
   disabled?: boolean;
   pressed?: boolean;
+  /** Tooltip, where it says more than the name of the button */
+  hint?: string;
+  className?: string;
 }
 
-const Button = ({ title, icon, onClick, disabled, pressed }: ButtonProps) => (
+const Button = ({ title, icon, onClick, disabled, pressed, hint, className }: ButtonProps) => (
   <button
     type="button"
-    className="tool"
-    title={title}
+    className={className ? `tool ${className}` : 'tool'}
+    title={hint ?? title}
     aria-label={title}
     aria-pressed={pressed}
     disabled={disabled}
@@ -70,6 +84,7 @@ export const Toolbar = () => {
   const showTransfers = useApp((s) => s.showTransfers);
   const hubId = windowType(active) === 'hub' ? Number(windowId(active)) : null;
   const homeEnabled = useApp((s) => s.homeEnabled);
+  const away = useApp((s) => s.away);
   const size = 18;
 
   return (
@@ -92,14 +107,14 @@ export const Toolbar = () => {
           title="Home"
           icon={<House size={size} className="i-info" />}
           pressed={active === 'home'}
-          onClick={() => showWindow('home')}
+          onClick={() => toggleWindow('home')}
         />
       )}
       <Button
         title="Favorite hubs"
         icon={<Star size={size} className="i-star" />}
         pressed={active === 'favorites'}
-        onClick={() => showWindow('favorites')}
+        onClick={() => toggleWindow('favorites')}
       />
       <Dropdown title="Connect to a favorite hub" menu={() => ({ entries: favoriteMenu() })} />
       <Button title="Quick connect" icon={<Zap size={size} className="i-warn" />} onClick={() => void quickConnect()} />
@@ -108,13 +123,13 @@ export const Toolbar = () => {
         title="Download queue"
         icon={<Download size={size} className="i-down" />}
         pressed={active === 'queue'}
-        onClick={() => showWindow('queue')}
+        onClick={() => toggleWindow('queue')}
       />
       <Button
         title="ADL Search"
         icon={<ListFilter size={size} className="i-search" />}
         pressed={active === 'adl'}
-        onClick={() => showWindow('adl')}
+        onClick={() => toggleWindow('adl')}
       />
       <Button
         title="Show the transfer pane"
@@ -138,6 +153,24 @@ export const Toolbar = () => {
       <span className="separator" />
       <Button title="Refresh share" icon={<FolderSync size={size} className="i-ok" />} onClick={() => void refreshShare()} />
       <Dropdown title="Refresh options" menu={refreshMenu} />
+      <span className="separator" />
+      <Button
+        title="Away mode"
+        hint={AWAY_HINTS[away]}
+        className="away"
+        icon={
+          <>
+            <img src={awayIcon} alt="" width={20} height={20} draggable={false} />
+            {away === 'idle' && (
+              <span className="away-idle" aria-hidden="true">
+                z
+              </span>
+            )}
+          </>
+        }
+        pressed={away !== 'off'}
+        onClick={() => void toggleAway()}
+      />
       <span className="separator" />
       <Button
         title="Settings"

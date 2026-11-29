@@ -13,6 +13,7 @@ import type {
   Transfer,
   ViewFile,
 } from '../api/types';
+import { awayState } from '../lib/away';
 import { load, save } from '../lib/storage';
 import { loadFavoriteDirectories } from '../actions/download';
 import {
@@ -164,7 +165,7 @@ const syncStats = async () => {
     socket.listen('transfers', 'transfer_statistics', (data) =>
       useApp.setState((s) => ({ stats: { ...s.stats, ...data } })),
     ),
-    socket.listen('system', 'away_state', (data) => useApp.setState({ away: data.id !== 'off' })),
+    socket.listen('system', 'away_state', (data) => useApp.setState({ away: awayState(data.id) })),
   ]);
 
   const refresh = () => {
@@ -178,7 +179,7 @@ const syncStats = async () => {
   timers.push(setInterval(refresh, 60_000));
 
   socket.get('transfers/stats').then((stats) => useApp.setState({ stats }), () => undefined);
-  socket.get('system/away').then((data) => useApp.setState({ away: data.id !== 'off' }), () => undefined);
+  socket.get('system/away').then((data) => useApp.setState({ away: awayState(data.id) }), () => undefined);
 };
 
 // Keeps the session alive and lets the client know whether someone is there (auto away)

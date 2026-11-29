@@ -23,7 +23,7 @@ import {
 import { activeKeys } from './shortcuts';
 
 export const toggleAway = () =>
-  socket.post('system/away', { away: !useApp.getState().away }).catch(reportError('Away'));
+  socket.post('system/away', { away: useApp.getState().away === 'off' }).catch(reportError('Away'));
 
 export const toggleTransferPane = () => {
   const showTransfers = !useApp.getState().showTransfers;
@@ -89,7 +89,7 @@ export const fileMenu = (): MenuEntry[] => [
     },
   },
   'separator',
-  { label: 'Away', keys: activeKeys('away'), checked: useApp.getState().away, onClick: () => void toggleAway() },
+  { label: 'Away', keys: activeKeys('away'), checked: useApp.getState().away !== 'off', onClick: () => void toggleAway() },
   { label: 'Log out', onClick: () => void askLogout() },
 ];
 

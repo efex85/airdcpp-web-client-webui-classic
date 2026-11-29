@@ -20,7 +20,7 @@ between devices, the emoticon packs and ADL Search need daemon patches of this i
 | Download queue   | priorities, pause and resume all, files and sources of a bundle, remove a user, rescan or force in share after a failed content check, remove completed            |
 | Transfers        | window and optional bottom pane; remove a file or a user from the queue                                                                                            |
 | ADL Search       | searches that are matched against file lists                                                                                                                       |
-| Favorite hubs    | add, connect and edit favorite hubs                                                                                                                                |
+| Favorite hubs    | add, connect and edit favorite hubs, with their **User description** and **Share profile** (a connected hub switches share within about a minute of a change)      |
 | System log       |                                                                                                                                                                    |
 | Settings         | see below                                                                                                                                                          |
 
@@ -65,6 +65,25 @@ changed, depends on the permissions of the web user.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
+- The toolbar buttons **Home**, **Favorite hubs**, **Download queue** and **ADL Search** open their window, or switch
+  to it if it is open already. Click the button again while the window is shown to close it. The same names in the
+  menus, and their keyboard shortcuts, only show the window.
+
+## Away mode
+
+The button with two people and a clock, left of **Settings** in the toolbar, turns away mode on and off. It shows the
+state of the client:
+
+| Button                  | State                                                                                |
+|-------------------------|--------------------------------------------------------------------------------------|
+| not pressed             | not away                                                                             |
+| pressed                 | away: turned on by you                                                               |
+| pressed, with a **z**   | idle away: turned on by the client after the time set under **Away mode** in Settings |
+
+Hover over the button to read **Away mode: on**, **off** or **idle**. The File menu and the keyboard shortcut **Away
+mode on or off** do the same; on a phone, use the File menu. Idle away ends when the client hears that you are using
+the web UI again, which can take up to a minute. The picture is the one of the Windows client
+([airdcpp-windows](https://github.com/airdcpp/airdcpp-windows), GPL-3.0), where the button doesn't mark idle away.
 
 ## Hub name and topic
 
@@ -173,17 +192,17 @@ elsewhere. The buttons keep working.
 ### Hashing and disk space
 
 **Hashing** shows the speed and the time left, the files and the amount of data left, and how far the client has
-come with what is queued. Its buttons are at the bottom right of the widget, below the progress bar; they stay
-there in a box that you made higher or lower. **Pause** takes effect when the current file is done; **Resume**
-continues. The client also pauses hashing by itself while it refreshes the share. **Stop** asks first and then
-empties the hashing queue; a later share refresh adds the files again. The section needs the permission to view the
-share, and the buttons the permission to edit it.
+come with what is queued. Its buttons are directly under the progress bar, to the right, also in a box that you
+made higher; in a lower box they scroll with the rest of the information. **Pause** takes effect when the current
+file is done; **Resume** continues. The client also pauses hashing by itself while it refreshes the share. **Stop**
+asks first and then empties the hashing queue; a later share refresh adds the files again. The section needs the
+permission to view the share, and the buttons the permission to edit it.
 
 **Disk space** shows the free and total space for the download folder and the shared folders (the latter with the
-permission to view the share). The bar turns red when less than a tenth is free. The client doesn't tell which disk
-a folder is on, so folders that report the same size and free space share a line; hover over it to see their paths.
-In Docker, folders on one disk of the host therefore normally appear together. A folder that is missing shows the
-numbers of the disk where its path would be.
+permission to view the share), as one bar per disk; hover over a bar to see the paths of its folders. The bar turns
+red when less than a tenth is free. The client doesn't tell which disk a folder is on, so folders that report the same
+size and free space share a bar. In Docker, folders on one disk of the host therefore normally appear together. A
+folder that is missing shows the numbers of the disk where its path would be.
 
 ### Recent PMs and searches
 
@@ -287,6 +306,9 @@ of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
   web app button in the address bar of the app's only window: this moves the page back into Firefox and removes the app.
   Reload the page there, and add it to the taskbar again. This also applies to an app that was made with an earlier
   version of this web UI or with the official one.
+- Firefox keeps its web apps, with their icons, in a list of its own. Clearing the browsing data doesn't remove them,
+  and removing one only in Windows may leave it in the list; adding the page again then brings back the old icon. All
+  web apps of one host name count as the same one, whatever their port.
 - How the browsers use the manifest differs. It was checked with Chromium; for Firefox it follows the published source
   of Firefox.
 

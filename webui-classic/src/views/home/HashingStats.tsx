@@ -1,7 +1,6 @@
 // Hashing in the System information widget
 import { Pause, Play, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type { HashStats } from '../../api/settingsTypes';
 import { Progress } from '../../components/Progress';
 import { useAccess } from '../../lib/access';
@@ -16,14 +15,7 @@ const INTERVAL = 2000;
 const load = (done: (stats: HashStats) => void) =>
   socket.get<HashStats>('hash/stats').then(done, () => undefined);
 
-interface Props {
-  active: boolean;
-  held: boolean;
-  /** The bottom of the widget, where the buttons are */
-  actions: HTMLElement | null;
-}
-
-export const HashingStats = ({ active, held, actions }: Props) => {
+export const HashingStats = ({ active, held }: { active: boolean; held: boolean }) => {
   const access = useAccess();
   const generation = useApp((s) => s.generation);
   const [stats, setStats] = useState<HashStats | null>(null);
@@ -64,25 +56,22 @@ export const HashingStats = ({ active, held, actions }: Props) => {
         </span>
       </header>
       <Progress value={hashingProgress(shown)} text={hashingText(shown)} />
-      {actions &&
-        access('share_edit') &&
-        createPortal(
-          <div role="group" aria-label="Hashing controls">
-            <button
-              type="button"
-              title={stats.pause_forced ? 'Resume hashing' : 'Pause hashing'}
-              onClick={() => void control(stats.pause_forced ? 'resume' : 'pause')}
-            >
-              {stats.pause_forced ? <Play size={12} /> : <Pause size={12} />}
-              {stats.pause_forced ? 'Resume' : 'Pause'}
-            </button>
-            <button type="button" title="Stop hashing" disabled={!hashingBusy(stats)} onClick={() => void stop()}>
-              <Square size={12} />
-              Stop
-            </button>
-          </div>,
-          actions,
-        )}
+      {access('share_edit') && (
+        <div className="hash-actions" role="group" aria-label="Hashing controls">
+          <button
+            type="button"
+            title={stats.pause_forced ? 'Resume hashing' : 'Pause hashing'}
+            onClick={() => void control(stats.pause_forced ? 'resume' : 'pause')}
+          >
+            {stats.pause_forced ? <Play size={12} /> : <Pause size={12} />}
+            {stats.pause_forced ? 'Resume' : 'Pause'}
+          </button>
+          <button type="button" title="Stop hashing" disabled={!hashingBusy(stats)} onClick={() => void stop()}>
+            <Square size={12} />
+            Stop
+          </button>
+        </div>
+      )}
     </section>
   );
 };
