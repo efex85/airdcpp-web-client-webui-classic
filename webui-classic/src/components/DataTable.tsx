@@ -34,6 +34,8 @@ export interface Column<T> {
   defaultHidden?: boolean;
   /** Placement on small screens; the first column is always the title */
   mobile?: 'detail' | 'right';
+  /** On small screens the other details are shortened before this one */
+  keep?: boolean;
 }
 
 export interface RowMenu {
@@ -704,7 +706,9 @@ export function DataTable<T>({
                           {columns
                             .filter((c) => c.mobile === 'detail' && c.value(item) !== '')
                             .map((c) => (
-                              <span key={c.id}>{renderCell(c, item)}</span>
+                              <span key={c.id} className={c.keep ? 'keep' : undefined}>
+                                {renderCell(c, item)}
+                              </span>
                             ))}
                         </span>
                       </span>

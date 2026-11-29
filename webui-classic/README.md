@@ -20,7 +20,7 @@ between devices, the emoticon packs and ADL Search need daemon patches of this i
 | Download queue   | priorities, pause and resume all, files and sources of a bundle, remove a user, rescan or force in share after a failed content check, remove completed            |
 | Transfers        | window and optional bottom pane; remove a file or a user from the queue                                                                                            |
 | ADL Search       | searches that are matched against file lists                                                                                                                       |
-| Favorite hubs    | add, connect and edit favorite hubs                                                                                                                                |
+| Favorite hubs    | add, connect and edit favorite hubs; the **Share profile** column shows each hub's share (a connected hub switches within about a minute of a change)              |
 | System log       |                                                                                                                                                                    |
 | Settings         | see below                                                                                                                                                          |
 

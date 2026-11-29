@@ -853,6 +853,11 @@ textarea[aria-invalid='true'] {
   text-overflow: ellipsis;
 }
 
+.row-detail > span.keep {
+  flex: none;
+  max-width: 60%;
+}
+
 .row-detail {
   display: flex;
   gap: 10px;
