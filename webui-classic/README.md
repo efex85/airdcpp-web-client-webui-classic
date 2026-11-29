@@ -65,9 +65,9 @@ changed, depends on the permissions of the web user.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
-- The toolbar buttons **Home**, **Favorite hubs**, **Download queue** and **ADL Search** open their window, or switch
-  to it if it is open already. Click the button again while the window is shown to close it. The same names in the
-  menus, and their keyboard shortcuts, only show the window.
+- The toolbar buttons **Home**, **Favorite hubs**, **Download queue**, **ADL Search** and **System log** open their
+  window, or switch to it if it is open already. Click the button again while the window is shown to close it. The same
+  names in the menus, their keyboard shortcuts and the latest message in the status bar only show the window.
 
 ## Away mode
 

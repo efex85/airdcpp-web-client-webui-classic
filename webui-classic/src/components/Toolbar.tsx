@@ -22,7 +22,6 @@ import {
   quickConnect,
   reconnectHub,
   refreshShare,
-  showWindow,
   toggleWindow,
 } from '../actions';
 import { favoriteMenu, refreshMenu, toggleAway, toggleTransferPane } from '../actions/mainMenu';
@@ -148,7 +147,7 @@ export const Toolbar = () => {
         title="System log"
         icon={<ScrollText size={size} className="i-info" />}
         pressed={active === 'syslog'}
-        onClick={() => showWindow('syslog')}
+        onClick={() => toggleWindow('syslog')}
       />
       <span className="separator" />
       <Button title="Refresh share" icon={<FolderSync size={size} className="i-ok" />} onClick={() => void refreshShare()} />
