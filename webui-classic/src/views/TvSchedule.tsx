@@ -17,17 +17,19 @@ import {
   episodeCode,
   episodeSearch,
   filterEpisodes,
-  localTime,
   noChoice,
   rangeDates,
   searchName,
+  sourceDates,
   sourceName,
   TVMAZE_SITE,
   type ChoiceField,
   type TvRange,
   type TvRow,
 } from '../lib/tvSchedule';
+import { withQuality, zoneOf } from '../lib/tvSettings';
 import { useIsMobile } from '../lib/useIsMobile';
+import { tvDoc, useDoc } from '../store/docs';
 import {
   pauseSchedule,
   resetChoices,
@@ -77,7 +79,7 @@ const COLUMNS: Column<TvRow>[] = [
     mobile: 'right',
     // Episodes without a time come last
     value: (e) => e.start ?? Number.MAX_SAFE_INTEGER,
-    render: (e) => localTime(e.start),
+    render: (e) => e.time,
   },
   { id: 'show', title: 'Show', width: 260, value: (e) => e.show },
   { id: 'code', title: 'Episode', width: 85, mobile: 'detail', keep: true, value: episodeCode },
@@ -109,7 +111,8 @@ const useShownEpisodes = () => {
   const today = useTv((s) => s.today);
   const sources = useTv((s) => s.sources);
   const days = useTv((s) => s.days);
-  return useMemo(() => shownEpisodes({ range, today, sources, days }), [range, today, sources, days]);
+  const zone = zoneOf(useDoc(tvDoc));
+  return useMemo(() => shownEpisodes({ range, today, sources, days }, zone), [range, today, sources, days, zone]);
 };
 
 const SourceList = ({ close }: { close: () => void }) => {
@@ -224,6 +227,8 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
   const [columns, setColumns] = useState(DEFAULT_COLUMNS);
   const mobile = useIsMobile();
   const canSearch = useAccess()('search');
+  const settings = useDoc(tvDoc);
+  const zone = zoneOf(settings);
 
   // A window that is opened again starts with today
   useEffect(() => () => setRange('today'), []);
@@ -239,7 +244,7 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
       clearInterval(timer);
       pauseSchedule();
     };
-  }, [active, range, sources]);
+  }, [active, range, sources, zone]);
 
   const rows = useMemo(() => filterEpisodes(all, search, choices, columns), [all, search, choices, columns]);
   const groups = useMemo(
@@ -248,7 +253,7 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
     [range, today],
   );
 
-  const find = (pattern: string) => openSearch({ pattern });
+  const find = (pattern: string) => openSearch({ pattern: withQuality(pattern, settings.quality) });
   const open = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
   const menu = (items: TvRow[]): RowMenu => {
@@ -285,7 +290,9 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
     ? `Sources: ${sourceName(sources[0])}${sources.length > 1 ? ` +${sources.length - 1}` : ''}`
     : 'Sources: none';
 
-  const missing = rangeDates(range, today).some((day) => sources.some((source) => !days[dayKey(source, day)]));
+  const missing = sourceDates(rangeDates(range, today)).some((day) =>
+    sources.some((source) => !days[dayKey(source, day)]),
+  );
   const emptyText = !sources.length
     ? 'Choose at least one source'
     : all.length

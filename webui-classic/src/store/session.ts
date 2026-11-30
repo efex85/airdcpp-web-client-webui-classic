@@ -20,6 +20,7 @@ import { loadFavoriteDirectories } from '../actions/download';
 import {
   appendMessage,
   applyHomeSetting,
+  applyTvSetting,
   MAX_MESSAGES,
   mergeHistory,
   openTab,
@@ -43,6 +44,7 @@ import {
   isConnected,
   remoteChange,
   startupDoc,
+  tvDoc,
   syncAll,
 } from './docs';
 import { showUserIcon } from './appIcon';
@@ -248,6 +250,12 @@ startupDoc.subscribe(() => {
   }
 });
 
+tvDoc.subscribe(() => {
+  if (isConnected() && useApp.getState().connection === 'connected') {
+    applyTvSetting(tvDoc.value.enabled);
+  }
+});
+
 // Changes are saved when the page is left, and fetched again when it's shown
 document.addEventListener('visibilitychange', () => {
   if (useApp.getState().connection === 'connected') {
@@ -347,7 +355,9 @@ const onAuthenticated = async (response: LoginResponse) => {
   const current = attempt;
   const login = { ...useApp.getState().login, ...response } as LoginResponse;
   connectUserData(login);
-  await patience(Promise.all([startupDoc.sync(), colorsDoc.sync(), emojiDoc.sync(), appIconDoc.sync()]));
+  await patience(
+    Promise.all([startupDoc.sync(), colorsDoc.sync(), emojiDoc.sync(), appIconDoc.sync(), tvDoc.sync()]),
+  );
   if (current !== attempt) {
     return;
   }
@@ -356,6 +366,7 @@ const onAuthenticated = async (response: LoginResponse) => {
   showUserIcon();
   resetEmoji(); // Packs may have been changed
   startSession(startupDoc.value);
+  applyTvSetting(tvDoc.value.enabled);
   useApp.setState({ connection: 'connected', login, loginError: null, resuming: false });
   startTimers();
   void requestPermission().catch(() => undefined);

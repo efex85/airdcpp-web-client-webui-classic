@@ -221,6 +221,13 @@ export const applyHomeSetting = (enabled: boolean) => {
   }
 };
 
+/** Closes the TV schedule when it has been disabled (here or on another device) */
+export const applyTvSetting = (enabled: boolean) => {
+  if (!enabled) {
+    removeTab('tv');
+  }
+};
+
 /** The window that was used before the shown one */
 export const lastUsedWindow = (): string | undefined => {
   const { tabs, active } = useApp.getState();

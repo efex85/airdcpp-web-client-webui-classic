@@ -9,6 +9,7 @@ import { sanitizeShortcuts, SHORTCUT_DEFAULTS, type ShortcutSettings } from '../
 import { sanitizeStartup, STARTUP_DEFAULTS, type StartupSettings } from '../lib/startup';
 import { SyncedDoc, type Cache, type SyncStatus, type Transport } from '../lib/syncedDoc';
 import { DEFAULT_COLORS, sanitizeColors, type ColorSettings } from '../lib/theme';
+import { sanitizeTvSettings, TV_DEFAULTS, type TvSettings } from '../lib/tvSettings';
 import { DEFAULT_WIDGETS, MAX_NOTE_LENGTH, sanitizeWidgets, type HomeWidgets } from '../lib/widgets';
 import { load, save } from '../lib/storage';
 
@@ -61,6 +62,13 @@ export const quickDoc = new SyncedDoc<QuickSettings>({
   merge,
 });
 
+export const tvDoc = new SyncedDoc<TvSettings>({
+  key: 'classic_tv',
+  defaults: TV_DEFAULTS,
+  sanitize: sanitizeTvSettings,
+  merge,
+});
+
 const noteDocs = new Map<string, SyncedDoc<string>>();
 
 interface Connection {
@@ -71,7 +79,9 @@ interface Connection {
 let connection: Connection | null = null;
 let errorHandler: ((error: Error) => void) | null = null;
 
-const fixed = [startupDoc, colorsDoc, widgetsDoc, emojiDoc, shortcutsDoc, appIconDoc, quickDoc] as SyncedDoc<any>[];
+/** Everything but the widgets and their notes */
+const settingsDocs = [startupDoc, colorsDoc, emojiDoc, shortcutsDoc, appIconDoc, quickDoc, tvDoc] as SyncedDoc<any>[];
+const fixed = [...settingsDocs, widgetsDoc] as SyncedDoc<any>[];
 const allDocs = (): SyncedDoc<any>[] => [...fixed, ...noteDocs.values()];
 
 /** The text of a notes widget */
@@ -111,8 +121,7 @@ export const syncAll = async () => {
     return;
   }
 
-  const settings = [startupDoc, colorsDoc, emojiDoc, shortcutsDoc, appIconDoc, quickDoc] as SyncedDoc<any>[];
-  await Promise.all(settings.map((doc) => doc.sync()));
+  await Promise.all(settingsDocs.map((doc) => doc.sync()));
   // The widgets first, so that the text of removed notes isn't restored
   await widgetsDoc.sync();
   await syncNotes();

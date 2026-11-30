@@ -39,9 +39,10 @@ changed, depends on the permissions of the web user.
   window with unsaved changes asks first. This is the same on every page with settings, also on those under
   **View**. Lists (folders, profiles, users and so on) are changed right away through their dialogs, and buttons
   such as "Detect now" or "Pause" act at once.
-- **Home and startup**, **App appearance**, **Colors**, **Tab highlights**, **Emoji** and **Shortcuts** are synced
-  between your devices. If one of these pages is changed on another device while you edit it, the change appears on
-  your page; where both changed the same thing, yours stays and is what **Save changes** stores.
+- **Home and startup**, **App appearance**, **Colors**, **Tab highlights**, **Emoji**, **Shortcuts** and the
+  [TV schedule](#tv-schedule) settings are synced between your devices. If one of these pages is changed on another
+  device while you edit it, the change appears on your page; where both changed the same thing, yours stays and is what
+  **Save changes** stores.
 - **Search settings**, the box at the top, finds pages and settings by name. Every word has to match, in the name
   of the setting, its explanation or the name of its page. Click a result to open the page; the setting is scrolled
   into view and marked for a moment. Enter opens the first result and Esc clears the box. Only pages that you are
@@ -367,7 +368,7 @@ app of Firefox on the Windows taskbar or a shortcut on the home screen of a phon
 | keyboard shortcuts and thumb buttons                   | places and sizes of the Home widgets                                  |
 | "Show the Home tab", "Open the system log …"           | tab order, column widths, pane sizes, whether the transfer pane shows |
 | the quick access buttons of the phone menu             | the Queued and Shared boxes and the options of the file list filter   |
-|                                                        | "Ignore TTH searches" of Search Spy                                   |
+| TV schedule: on or off, local time, search quality     | "Ignore TTH searches" of Search Spy                                   |
 |                                                        | the sources and filters of the TV schedule                            |
 
 The [ADL searches](#adl-search) and their two settings belong to the client, so they are the same for all web users.
@@ -592,15 +593,28 @@ to search.
 ## TV schedule
 
 **TV schedule** (toolbar, View menu or a [mobile quick access](#using-the-mouse-and-keyboard) button) lists TV
-episodes, with data from [TVmaze](https://www.tvmaze.com). It needs no client patch and no account.
+episodes, with data from [TVmaze](https://www.tvmaze.com). It needs no client patch of its own and no account.
+
+**Settings → TV schedule → General** has these settings, which are the same on all your devices (with a client
+without the [user data patch](#synced-and-per-browser), they are stored in each browser):
+
+- **Enable the TV schedule**, on to begin with. When disabled, the toolbar button, the View menu entry and a mobile
+  quick access button for it are gone, an open TV schedule closes, and nothing is fetched from TVmaze.
+- **Local time**: the time zone of the days and times in the TV schedule. **Automatic** (to begin with) is the zone of
+  the device that you use. The rest of the web interface keeps showing times in the zone of the device.
+- **Search quality**, `1080p` to begin with: text that is added to the searches from the TV schedule, as in
+  `Show name S01E02 1080p`. Leave it empty to add nothing.
+
+The window itself:
 
 - **Today**, **This week** (Monday to Sunday), **This month** and **Next month** (calendar months). The window opens
   with today. The other periods list the episodes under their days; click a day's header to close or open it. This
   week and This month start at today, with the earlier days above.
-- An episode is listed on the day that TVmaze's schedule of the channel has it. The columns are **Your time** (the day
-  and time where your browser is, so an American evening show can say the next day), **Show**, **Episode**, **Title**,
-  **Channel**, **Type**, **Genres**, **Language**, **TVmaze** and **IMDb**. Episodes without a time, as many streaming
-  ones are, come last. **Channel time** and **Air date** can be turned on in the menu of the column titles.
+- An episode is listed on the day that it starts in your local time: an American Monday evening show is under Tuesday
+  in Europe. Episodes without a time, as many streaming ones are, are listed on their release date and come last.
+- The columns are **Your time** (day and time in your local time), **Show**, **Episode**, **Title**, **Channel**,
+  **Type**, **Genres**, **Language**, **TVmaze** and **IMDb**. **Channel time** and **Air date**, as the channel has
+  them, can be turned on in the menu of the column titles.
 - **TVmaze** links to the episode's page there. **IMDb** links to the page of the series, and is empty when TVmaze
   doesn't know the series' IMDb page.
 - **Sources** are **Global streaming** (services that aren't tied to a country, such as Netflix), the **United
@@ -612,18 +626,19 @@ episodes, with data from [TVmaze](https://www.tvmaze.com). It needs no client pa
   for example. Every word has to be found. With **Channel**, **Type**, **Genre** and **Language** you tick values and
   choose to show only those or to hide them. **Reset filters** clears them all. A filtered list is shown from its
   first day.
-- **Double-click** an episode to search the hubs for it, as `Show name S01E02`; shows that are numbered by year are
-  searched by their air date. Its menu has **Search episode**, **Search show**, **Search air date**, **Copy**,
-  **Open on TVmaze** and **Open on IMDb**. Names are searched without apostrophes and punctuation. On phones, a tap
-  opens the menu, which is where the links are.
+- **Double-click** an episode to search the hubs for it, as `Show name S01E02` followed by the search quality; shows
+  that are numbered by year are searched by their air date (the date of the channel). Its menu has **Search episode**,
+  **Search show**, **Search air date**, **Copy**, **Open on TVmaze** and **Open on IMDb**. Names are searched without
+  apostrophes and punctuation. On phones, a tap opens the menu, which is where the links are.
 
 Your browser fetches the schedules straight from `api.tvmaze.com`, and only while the window is shown. TVmaze sees the
 IP address of the browser and the address of this web interface, which the browser sends along; no login, cookies or
 referrer go with it.
 
 There is one request for each source and day, at most 18 in ten seconds, so the first look at a month takes half a
-minute or more with the two default sources. The days are kept in the browser and fetched again after an hour (past
-days after a day); **Refresh** fetches the shown ones at once.
+minute or more with the two default sources. The day before and the day after the shown ones are fetched too, as
+channels in other time zones list some of those episodes there. The days are kept in the browser and fetched again
+after an hour (past days after a day); **Refresh** fetches the shown ones at once.
 
 TVmaze's data is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 

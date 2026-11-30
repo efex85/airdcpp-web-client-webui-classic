@@ -19,9 +19,13 @@ import {
   sanitizeSources,
   scheduleUrl,
   searchName,
+  sourceDates,
+  zonedTime,
   type DayData,
   type TvEpisode,
+  type TvRow,
 } from '../src/lib/tvSchedule';
+import { deviceZone, sanitizeTvSettings, withQuality, zoneNames, zoneOf } from '../src/lib/tvSettings';
 
 // The shapes of TVmaze's answers, with the fields that are used
 const networkItem = {
@@ -60,6 +64,10 @@ const streamingItem = {
 };
 
 const episode = (change: Partial<TvEpisode> = {}): TvEpisode => ({ ...parseSchedule([networkItem], 'US')[0], ...change });
+const row = (change: Partial<TvEpisode> = {}): TvRow => {
+  const e = episode(change);
+  return { ...e, day: e.airdate, time: localTime(e.start, 'Europe/Stockholm') };
+};
 
 describe('TVmaze addresses', () => {
   it('asks for a country or for the global streaming services', () => {
@@ -129,7 +137,7 @@ describe('episodes', () => {
     expect(streaming).toMatchObject({ show: 'The Champions', channel: 'YouTube', language: '', genres: [] });
     // No time is given, so none is shown
     expect(streaming.start).toBeNull();
-    expect(localTime(streaming.start)).toBe('');
+    expect(localTime(streaming.start, 'UTC')).toBe('');
   });
 
   it('skips unusable items and rejects other answers', () => {
@@ -159,8 +167,16 @@ describe('episodes', () => {
     expect(e.url).toBe('');
   });
 
-  it('shows the day and time where the browser is', () => {
-    expect(localTime(new Date(2026, 11, 1, 2, 5).getTime())).toBe('Tue 02:05');
+  it('shows the day and time in the chosen time zone', () => {
+    const start = Date.parse('2026-12-01T01:00:00+00:00');
+    expect(localTime(start, 'Europe/Stockholm')).toBe('Tue 02:00');
+    expect(localTime(start, 'America/New_York')).toBe('Mon 20:00');
+    expect(localTime(start, 'UTC')).toBe('Tue 01:00');
+    expect(localTime(start, 'Asia/Kolkata')).toBe('Tue 06:30');
+    // Midnight is 00, and summer time is followed
+    expect(localTime(Date.parse('2026-11-30T23:00:00Z'), 'Europe/Stockholm')).toBe('Tue 00:00');
+    expect(localTime(Date.parse('2026-07-01T22:30:00Z'), 'Europe/Stockholm')).toBe('Thu 00:30');
+    expect(zonedTime(Date.parse('2026-12-31T23:30:00Z'), 'Europe/Stockholm').date).toBe('2027-01-01');
   });
 
   it('writes episode numbers', () => {
@@ -184,21 +200,96 @@ describe('episodes', () => {
     expect(defaultSearch(episode({ number: null }))).toBe('Greys Anatomy');
   });
 
-  it('lists an episode once, on its first day', () => {
-    const days = {
-      'US|2026-11-30': { fetched: 0, episodes: [episode()] },
-      'US|2026-12-01': { fetched: 0, episodes: [episode(), episode({ id: 5 })] },
-      'SE|2026-11-30': { fetched: 0, episodes: [episode({ id: 6 })] },
+  it('asks for the days of TVmaze before and after the shown ones', () => {
+    expect(sourceDates(['2026-11-30'])).toEqual(['2026-11-29', '2026-11-30', '2026-12-01']);
+    const month = sourceDates(rangeDates('nextmonth', '2026-12-05'));
+    expect([month[0], month.at(-1), month.length]).toEqual(['2026-12-31', '2027-02-01', 33]);
+  });
+});
+
+describe('days in the chosen time zone', () => {
+  const at = (id: number, airstamp: string, airdate: string) => episode({ id, start: Date.parse(airstamp), airdate });
+  const fetched = (episodes: TvEpisode[]) => ({ fetched: 0, episodes });
+  const days = {
+    // A late evening show, filed by TVmaze under the day after the date that it states
+    'US|2026-11-29': fetched([at(1, '2026-11-29T20:00:00-05:00', '2026-11-29')]),
+    'US|2026-11-30': fetched([
+      at(2, '2026-11-30T00:00:00-05:00', '2026-11-29'),
+      at(3, '2026-11-30T20:00:00-05:00', '2026-11-30'),
+      at(4, '2026-11-30T12:30:00-05:00', '2026-11-30'),
+      episode({ id: 5, start: null, airdate: '2026-11-30' }),
+    ]),
+    'US|2026-12-01': fetched([episode({ id: 6, start: null, airdate: '2026-12-01' })]),
+  };
+  const ids = (date: string, zone: string) =>
+    collectEpisodes([date], ['US'], days, zone).map((r) => r.id).sort();
+
+  it('lists an episode on the day that it starts there', () => {
+    // In Sweden, Monday evening in New York is Tuesday, and Sunday evening is Monday
+    expect(ids('2026-11-30', 'Europe/Stockholm')).toEqual([1, 2, 4, 5]);
+    expect(ids('2026-12-01', 'Europe/Stockholm')).toEqual([3, 6]);
+    expect(ids('2026-11-30', 'America/New_York')).toEqual([2, 3, 4, 5]);
+    expect(ids('2026-11-29', 'America/New_York')).toEqual([1]);
+    expect(ids('2026-12-01', 'Pacific/Auckland')).toEqual([3, 4, 6]);
+  });
+
+  it('keeps episodes without a time on their release date', () => {
+    for (const zone of ['Pacific/Honolulu', 'Pacific/Kiritimati']) {
+      expect(ids('2026-11-30', zone)).toContain(5);
+    }
+  });
+
+  it('gives each row its day and time', () => {
+    const rows = collectEpisodes(['2026-12-01'], ['US'], days, 'Europe/Stockholm');
+    expect(rows.map((r) => [r.id, r.day, r.time, r.airdate])).toEqual([
+      [3, '2026-12-01', 'Tue 02:00', '2026-11-30'],
+      [6, '2026-12-01', '', '2026-12-01'],
+    ]);
+  });
+
+  it('lists an episode once, and only those of the chosen sources', () => {
+    const twice = {
+      'US|2026-11-30': fetched([at(1, '2026-11-30T12:00:00Z', '2026-11-30')]),
+      'US|2026-12-01': fetched([at(1, '2026-11-30T12:00:00Z', '2026-11-30')]),
+      'SE|2026-11-30': fetched([at(9, '2026-11-30T12:00:00Z', '2026-11-30')]),
     };
-    const rows = collectEpisodes(['2026-11-30', '2026-12-01'], ['US'], days);
-    expect(rows.map((r) => [r.id, r.day])).toEqual([[1, '2026-11-30'], [5, '2026-12-01']]);
+    expect(collectEpisodes(['2026-11-30', '2026-12-01'], ['US'], twice, 'UTC').map((r) => r.id)).toEqual([1]);
+  });
+});
+
+describe('settings', () => {
+  it('starts enabled, with the zone of the device and 1080p', () => {
+    expect(sanitizeTvSettings(null)).toEqual({ enabled: true, timezone: 'auto', quality: '1080p' });
+    expect(zoneOf(sanitizeTvSettings(null))).toBe(deviceZone());
+  });
+
+  it('keeps usable values only', () => {
+    const chosen = { enabled: false, timezone: 'Europe/Stockholm', quality: '' };
+    expect(sanitizeTvSettings(chosen)).toEqual(chosen);
+    expect(zoneOf(chosen)).toBe('Europe/Stockholm');
+    expect(sanitizeTvSettings({ enabled: 'no', timezone: 'Mars/Olympus', quality: 7 })).toEqual(sanitizeTvSettings(null));
+    expect(sanitizeTvSettings({ quality: 'x'.repeat(500) }).quality).toHaveLength(100);
+  });
+
+  it('offers the time zones, with UTC first', () => {
+    const zones = zoneNames();
+    expect(zones[0]).toBe('UTC');
+    expect(zones).toContain('Europe/Stockholm');
+    expect(zones.filter((z) => z === 'UTC')).toHaveLength(1);
+  });
+
+  it('adds the quality after a search', () => {
+    expect(withQuality('Greys Anatomy S22E08', '1080p')).toBe('Greys Anatomy S22E08 1080p');
+    expect(withQuality('Greys Anatomy', '  2160p   WEB ')).toBe('Greys Anatomy 2160p WEB');
+    expect(withQuality('Greys Anatomy', '')).toBe('Greys Anatomy');
+    expect(withQuality('Greys Anatomy', '   ')).toBe('Greys Anatomy');
   });
 });
 
 describe('filters', () => {
   const list = [
-    episode({ id: 1 }),
-    episode({ id: 2, show: 'Evening News', name: 'Monday', showType: 'News', genres: [], channel: 'CBS' }),
+    row({ id: 1 }),
+    row({ id: 2, show: 'Evening News', name: 'Monday', showType: 'News', genres: [], channel: 'CBS' }),
   ];
   const none = sanitizeChoices(null);
   const ids = (search: string, change: object = {}) =>
@@ -211,9 +302,9 @@ describe('filters', () => {
     expect(ids('scripted greys')).toEqual([1]);
     expect(ids('medical')).toEqual([1]);
     expect(ids('english abc')).toEqual([1]);
-    expect(ids(localTime(list[0].start).toLowerCase())).toEqual([1, 2]);
+    expect(ids('tue 02:00')).toEqual([1, 2]);
     // Hidden columns are left out unless they are shown
-    expect(ids('20:00')).toEqual(localTime(list[0].start).includes('20:00') ? [1, 2] : []);
+    expect(ids('20:00')).toEqual([]);
     expect(filterEpisodes(list, '20:00', none, ['airtime']).map((e) => e.id)).toEqual([1, 2]);
     expect(filterEpisodes(list, 'cbs', none, ['show'])).toEqual([]);
     // The links aren't searched

@@ -6,23 +6,29 @@ import { TvLoader, type LoaderState } from '../lib/tvLoader';
 import {
   addDays,
   collectEpisodes,
-  dateKey,
   loadOrder,
   rangeDates,
   sanitizeChoices,
   sanitizeSources,
+  sourceDates,
+  zonedTime,
   type Choice,
   type ChoiceField,
   type Choices,
   type TvRange,
 } from '../lib/tvSchedule';
+import { zoneOf } from '../lib/tvSettings';
+import { tvDoc } from './docs';
 
 /** Stored days older than this are removed */
 const KEEP_DAYS = 45;
 
+/** The date in the chosen time zone */
+const currentDate = () => zonedTime(Date.now(), zoneOf(tvDoc.value)).date;
+
 interface TvState extends LoaderState {
   range: TvRange;
-  /** The date where the browser is */
+  /** The date in the chosen time zone */
   today: string;
   sources: string[];
   choices: Choices;
@@ -33,14 +39,14 @@ export const useTv = create<TvState>(() => ({
   progress: null,
   error: null,
   range: 'today',
-  today: dateKey(new Date()),
+  today: currentDate(),
   sources: sanitizeSources(load('tvSources', null)),
   choices: sanitizeChoices(load('tvFilters', null)),
 }));
 
 /** The episodes of the chosen days and sources, before filtering */
-export const shownEpisodes = (s: Pick<TvState, 'range' | 'today' | 'sources' | 'days'>) =>
-  collectEpisodes(rangeDates(s.range, s.today), s.sources, s.days);
+export const shownEpisodes = (s: Pick<TvState, 'range' | 'today' | 'sources' | 'days'>, zone: string) =>
+  collectEpisodes(rangeDates(s.range, s.today), s.sources, s.days, zone);
 
 export const setRange = (range: TvRange) => useTv.setState({ range });
 
@@ -68,7 +74,7 @@ const getLoader = () =>
     // Nothing about this web interface is sent along, beyond what the browser can't leave out
     fetch: (url) =>
       fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20_000) }),
-    cache: openCache(addDays(dateKey(new Date()), -KEEP_DAYS)),
+    cache: openCache(addDays(currentDate(), -KEEP_DAYS)),
     now: () => Date.now(),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     publish: (change) => useTv.setState(change),
@@ -76,13 +82,14 @@ const getLoader = () =>
 
 /** Fetches what the window shows and isn't up to date. `refresh` fetches all of it again. */
 export const updateSchedule = (refresh = false) => {
-  const today = dateKey(new Date());
+  const today = currentDate();
   useTv.setState({ today });
   const { range, sources } = useTv.getState();
-  const wanted = loadOrder(rangeDates(range, today), today).flatMap((date) =>
+  const wanted = loadOrder(sourceDates(rangeDates(range, today)), today).flatMap((date) =>
     sources.map((source) => ({ source, date })),
   );
-  void getLoader().want(wanted, today, refresh);
+  // Yesterday's schedules hold episodes of today in some time zones, so they are kept as fresh as today's
+  void getLoader().want(wanted, addDays(today, -1), refresh);
 };
 
 /** Stops fetching while the window isn't shown */

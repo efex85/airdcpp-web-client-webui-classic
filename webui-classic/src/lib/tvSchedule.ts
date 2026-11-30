@@ -75,6 +75,12 @@ export const rangeDates = (range: TvRange, today: string): string[] => {
   return Array.from({ length: count }, (_, i) => addDays(first, i));
 };
 
+/**
+ * The days of TVmaze's schedules that can hold episodes of the given days: those follow the time zone of the channel,
+ * which can be a day ahead of or behind the chosen one
+ */
+export const sourceDates = (dates: string[]): string[] => [addDays(dates[0], -1), ...dates, addDays(dates.at(-1)!, 1)];
+
 /** The order in which the days are fetched: today, then the coming days, then the past ones from the latest */
 export const loadOrder = (dates: string[], today: string): string[] => [
   ...dates.filter((d) => d >= today).sort(),
@@ -172,19 +178,56 @@ export const parseSchedule = (json: unknown, source: string): TvEpisode[] => {
 export const episodeCode = (e: TvEpisode): string =>
   e.season !== null && e.number !== null ? `S${pad(e.season)}E${pad(e.number)}` : e.special ? 'Special' : '';
 
-/** Day of the week and time where the browser is, e.g. "Tue 02:00"; '' without a time */
-export const localTime = (start: number | null): string => {
+const formats = new Map<string, { format: Intl.DateTimeFormat; times: Map<number, ZonedTime> }>();
+
+export interface ZonedTime {
+  date: string;
+  weekday: string;
+  clock: string;
+}
+
+/** The date, day of the week and time of a moment in a time zone */
+export const zonedTime = (moment: number, zone: string): ZonedTime => {
+  let known = formats.get(zone);
+  if (!known) {
+    const format = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      weekday: 'short',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    formats.set(zone, (known = { format, times: new Map() }));
+  }
+
+  // Many episodes start at the same moment, and the list is built again for every fetched day
+  let time = known.times.get(moment);
+  if (!time) {
+    const part = Object.fromEntries(known.format.formatToParts(moment).map((p) => [p.type, p.value]));
+    time = {
+      date: `${part.year}-${part.month}-${part.day}`,
+      weekday: part.weekday,
+      clock: `${part.hour}:${part.minute}`,
+    };
+    known.times.set(moment, time);
+  }
+
+  return time;
+};
+
+/** Day of the week and time in the time zone, e.g. "Tue 02:00"; '' without a time */
+export const localTime = (start: number | null, zone: string): string => {
   if (start === null) {
     return '';
   }
 
-  const d = new Date(start);
-  return `${WEEKDAYS[d.getDay()].slice(0, 3)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const { weekday, clock } = zonedTime(start, zone);
+  return `${weekday} ${clock}`;
 };
 
-/* Searching hubs */
-
-/** A title as it is usually written in file names: without apostrophes and punctuation */
 export const searchName = (title: string): string =>
   title
     .replace(/['’‘`´]/g, '')
@@ -283,8 +326,8 @@ export const choiceSummary = (title: string, { values, exclude }: Choice): strin
 };
 
 /** What the text filter reads in each column */
-const COLUMN_TEXT: Record<string, (e: TvEpisode) => string> = {
-  time: (e) => localTime(e.start),
+const COLUMN_TEXT: Record<string, (e: TvRow) => string> = {
+  time: (e) => e.time,
   // The name as written and as in file names, so that "greys" finds "Grey's"
   show: (e) => `${e.show}\n${searchName(e.show)}`,
   code: episodeCode,
@@ -301,7 +344,7 @@ const COLUMN_TEXT: Record<string, (e: TvEpisode) => string> = {
 export const DEFAULT_COLUMNS = ['time', 'show', 'code', 'name', 'channel', 'type', 'genres', 'language'];
 
 /** Every word of the text filter has to be in one of the given columns */
-export const filterEpisodes = <T extends TvEpisode>(
+export const filterEpisodes = <T extends TvRow>(
   episodes: T[],
   search: string,
   choices: Choices,
@@ -333,24 +376,31 @@ export interface DayData {
 export const dayKey = (source: string, date: string): string => `${source}|${date}`;
 
 export interface TvRow extends TvEpisode {
-  /** The day of the schedule that lists the episode */
+  /** The date of the episode in the chosen time zone; without a time, the date that it is released */
   day: string;
+  /** Day of the week and time in the chosen time zone, '' without a time */
+  time: string;
 }
 
-/** The episodes of the given days and sources; one that is listed twice appears on the first of its days */
-export const collectEpisodes = (dates: string[], sources: string[], days: Record<string, DayData>): TvRow[] => {
-  const seen = new Set<number>();
-  const rows: TvRow[] = [];
-  for (const day of dates) {
+/** The episodes of the given days in a time zone, from the fetched days of the sources; each of them once */
+export const collectEpisodes = (
+  dates: string[],
+  sources: string[],
+  days: Record<string, DayData>,
+  zone: string,
+): TvRow[] => {
+  const wanted = new Set(dates);
+  const rows = new Map<number, TvRow>();
+  for (const date of sourceDates(dates)) {
     for (const source of sources) {
-      for (const episode of days[dayKey(source, day)]?.episodes ?? []) {
-        if (!seen.has(episode.id)) {
-          seen.add(episode.id);
-          rows.push({ ...episode, day });
+      for (const episode of days[dayKey(source, date)]?.episodes ?? []) {
+        const day = episode.start === null ? episode.airdate || date : zonedTime(episode.start, zone).date;
+        if (wanted.has(day) && !rows.has(episode.id)) {
+          rows.set(episode.id, { ...episode, day, time: localTime(episode.start, zone) });
         }
       }
     }
   }
 
-  return rows;
+  return [...rows.values()];
 };

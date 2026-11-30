@@ -25,6 +25,7 @@ import { ColorsPage, StartupPage, TextPage } from './pages/personal';
 import { QuickAccessPage } from './pages/quick';
 import { ShortcutsPage } from './pages/shortcuts';
 import { TabsPage } from './pages/tabs';
+import { TvPage } from './pages/tv';
 import { AwayPage, IgnoredUsersPage, MiscPage, UserPage } from './pages/profile';
 import {
   ExcludesPage,
@@ -144,6 +145,7 @@ export const PAGE_GROUPS: PageGroup[] = [
     ],
     [['browser', 'Miscellaneous', BrowserMiscPage, null]],
   ),
+  group('TV schedule', [['tv', 'General', TvPage, null]]),
   group(
     'Extensions',
     [
