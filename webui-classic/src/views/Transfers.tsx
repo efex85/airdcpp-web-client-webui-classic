@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { browseUser, copyText, userMenu } from '../actions';
 import { remoteMenu } from '../actions/menus';
 import { removeQueuedFiles, removeUsersFromQueue } from '../actions/queue';
@@ -6,6 +7,7 @@ import type { Transfer } from '../api/types';
 import { DataTable, type Column, type RowMenu } from '../components/DataTable';
 import { hasAccess } from '../lib/access';
 import { formatDuration, formatSize, formatSpeed, percent } from '../lib/format';
+import { createTransferOrder } from '../lib/transferOrder';
 import { reportError } from '../store/app';
 import { useLiveList } from '../store/live';
 import { socket, transfers } from '../store/session';
@@ -107,8 +109,31 @@ const menu = (items: Transfer[]): RowMenu => ({
   more: () => remoteMenu('transfer', items.map((t) => t.id)),
 });
 
+/** The transfers with the ranks that keep the active ones on top */
+const useActiveFirst = (items: Transfer[]) => {
+  const [order] = useState(createTransferOrder);
+  /** Counts the held rows that have run out of time */
+  const [expired, setExpired] = useState(0);
+  const result = useMemo(
+    // A new list, so that the table sorts it again
+    () => ({ items: [...items], ...order(items, Date.now()) }),
+    [items, expired],
+  );
+
+  useEffect(() => {
+    if (result.expires === null) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => setExpired((n) => n + 1), Math.max(0, result.expires - Date.now()));
+    return () => clearTimeout(timer);
+  }, [result]);
+
+  return result;
+};
+
 export const Transfers = () => {
-  const items = useLiveList(transfers);
+  const { items, rank } = useActiveFirst(useLiveList(transfers));
   return (
     <DataTable
       id="transfers"
@@ -116,6 +141,7 @@ export const Transfers = () => {
       columns={COLUMNS}
       items={items}
       itemKey={(t) => String(t.id)}
+      rank={rank}
       icon={(t) =>
         t.download ? (
           <ArrowDown size={13} className="i-down" aria-label="Download" />

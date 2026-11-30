@@ -11,6 +11,7 @@ import { windowInfo } from './lib/windows';
 import { useIsMobile } from './lib/useIsMobile';
 import { useShortcuts } from './lib/useShortcuts';
 import { useApp, windowId, windowType } from './store/app';
+import { useShownName } from './store/appIcon';
 import { colorsDoc, useDoc } from './store/docs';
 import { useLocalSettings } from './store/localSettings';
 import { logout } from './store/session';
@@ -88,13 +89,14 @@ const Windows = () => {
 
 const useDocumentTitle = () => {
   const { highlight } = useDoc(colorsDoc);
+  const name = useShownName((s) => s.name);
   const title = useApp((s) => {
     if (!s.login || !s.active) {
-      return 'AirDC++ Classic';
+      return name;
     }
 
     const mention = s.tabs.some((key) => key !== 'syslog' && windowInfo(key, s, highlight).attention === 'mention');
-    return `${mention ? '(*) ' : ''}${windowInfo(s.active, s, highlight).title} - AirDC++ Classic`;
+    return `${mention ? '(*) ' : ''}${windowInfo(s.active, s, highlight).title} - ${name}`;
   });
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-// The icon of the web UI: one of those that come with it, or a picture of the user's own
+// The icon and the name of the web UI. The icon is one of those that come with it, or a picture of the user's own.
 
 /** The coloured AirDC++ icon, the dark one, or the uploaded picture */
 export type IconChoice = 'default' | 'dark' | 'own';
@@ -7,9 +7,21 @@ export interface AppIconSettings {
   choice: IconChoice;
   /** The user's own picture as a PNG data address, kept also while another icon is chosen; empty if there is none */
   image: string;
+  /** What the web UI calls itself on browser tabs and as an app. It can be empty or untidy while it's being typed. */
+  name: string;
 }
 
-export const APP_ICON_DEFAULTS: AppIconSettings = { choice: 'default', image: '' };
+export const DEFAULT_APP_NAME = 'AirDC++ Classic';
+export const MAX_APP_NAME = 40;
+
+export const APP_ICON_DEFAULTS: AppIconSettings = { choice: 'default', image: '', name: DEFAULT_APP_NAME };
+
+/** The name to use: the given one without control characters and outer spaces, or the standard one if none is left */
+export const appName = (name: unknown): string => {
+  const text = typeof name === 'string' ? name.replace(/\p{Cc}+/gu, ' ').trim() : '';
+  // Cut between characters, so that no half of an emoji remains
+  return Array.from(text).slice(0, MAX_APP_NAME).join('').trim() || DEFAULT_APP_NAME;
+};
 
 const PREFIX = 'data:image/png;base64,';
 
@@ -33,7 +45,11 @@ export const sanitizeAppIcon = (value: unknown): AppIconSettings => {
   const image = isIcon(stored?.image) ? stored.image : '';
   // Until there was a choice only a picture was stored, and it was used when there was one
   const choice = stored?.choice ?? 'own';
-  return { choice: choice === 'dark' ? 'dark' : choice === 'own' && image ? 'own' : 'default', image };
+  return {
+    choice: choice === 'dark' ? 'dark' : choice === 'own' && image ? 'own' : 'default',
+    image,
+    name: appName(stored?.name),
+  };
 };
 
 /** Width and height of a PNG data address, as its header states them; 0 if it can't be read */
@@ -50,16 +66,22 @@ export const pngSize = (address: string): { width: number; height: number } => {
 
 /**
  * The web app manifest as a data address. Browsers read it when the web UI is added as an app with its own window and
- * icon (Firefox takes the icon from it, not from the tab). It states no "display", so that browsers behave as they
- * did before in everything else.
+ * icon (Firefox takes the name and the icon from it, not from the tab). It states no "display", so that browsers
+ * behave as they did before in everything else.
  *
  * @param start the address of the web UI; a manifest of this kind needs complete addresses
  * @param icon address of the picture, with its size
+ * @param name what the app is called
  */
-export const webManifest = (start: string, icon: { src: string; width: number; height: number }): string => {
+export const webManifest = (
+  start: string,
+  icon: { src: string; width: number; height: number },
+  name = DEFAULT_APP_NAME,
+): string => {
   const manifest = {
-    name: 'AirDC++ Classic',
-    short_name: 'AirDC++',
+    name,
+    // For places with little room, such as under an icon on a phone
+    short_name: name === DEFAULT_APP_NAME ? 'AirDC++' : name,
     start_url: start,
     scope: start,
     icons: [

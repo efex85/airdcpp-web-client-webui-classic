@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { APP_ICON_DEFAULTS, sanitizeAppIcon, type AppIconSettings } from '../lib/appIcon';
 import { EMOJI_DEFAULTS, sanitizeEmoji, type EmojiSettings } from '../lib/emoji';
 import { merge, mergeText } from '../lib/merge';
+import { QUICK_DEFAULTS, sanitizeQuick, type QuickSettings } from '../lib/quickAccess';
 import { sanitizeShortcuts, SHORTCUT_DEFAULTS, type ShortcutSettings } from '../lib/shortcuts';
 import { sanitizeStartup, STARTUP_DEFAULTS, type StartupSettings } from '../lib/startup';
 import { SyncedDoc, type Cache, type SyncStatus, type Transport } from '../lib/syncedDoc';
@@ -53,6 +54,13 @@ export const appIconDoc = new SyncedDoc<AppIconSettings>({
   merge,
 });
 
+export const quickDoc = new SyncedDoc<QuickSettings>({
+  key: 'classic_quick',
+  defaults: QUICK_DEFAULTS,
+  sanitize: sanitizeQuick,
+  merge,
+});
+
 const noteDocs = new Map<string, SyncedDoc<string>>();
 
 interface Connection {
@@ -63,7 +71,7 @@ interface Connection {
 let connection: Connection | null = null;
 let errorHandler: ((error: Error) => void) | null = null;
 
-const fixed = [startupDoc, colorsDoc, widgetsDoc, emojiDoc, shortcutsDoc, appIconDoc] as SyncedDoc<any>[];
+const fixed = [startupDoc, colorsDoc, widgetsDoc, emojiDoc, shortcutsDoc, appIconDoc, quickDoc] as SyncedDoc<any>[];
 const allDocs = (): SyncedDoc<any>[] => [...fixed, ...noteDocs.values()];
 
 /** The text of a notes widget */
@@ -103,7 +111,7 @@ export const syncAll = async () => {
     return;
   }
 
-  const settings = [startupDoc, colorsDoc, emojiDoc, shortcutsDoc, appIconDoc] as SyncedDoc<any>[];
+  const settings = [startupDoc, colorsDoc, emojiDoc, shortcutsDoc, appIconDoc, quickDoc] as SyncedDoc<any>[];
   await Promise.all(settings.map((doc) => doc.sync()));
   // The widgets first, so that the text of removed notes isn't restored
   await widgetsDoc.sync();

@@ -94,7 +94,17 @@ export interface MessageWrapper {
 
 export interface MessageCounts {
   total: number;
-  unread: { mention?: number; user?: number; bot?: number; status?: number; verbose?: number };
+  unread: {
+    mention?: number;
+    user?: number;
+    bot?: number;
+    status?: number;
+    verbose?: number;
+    /** The system log counts by severity */
+    info?: number;
+    warning?: number;
+    error?: number;
+  };
 }
 
 export interface ConnectState {

@@ -21,7 +21,7 @@ between devices, the emoticon packs and ADL Search need daemon patches of this i
 | Transfers        | window and optional bottom pane; remove a file or a user from the queue                                                                                            |
 | ADL Search       | searches that are matched against file lists                                                                                                                       |
 | Favorite hubs    | add, connect and edit favorite hubs, with their **User description** and **Share profile** (a connected hub switches share within about a minute of a change)      |
-| System log       |                                                                                                                                                                    |
+| System log       | goes on while its window is closed; the client keeps the latest 100 messages unless you change that (see [System log](#system-log))                                |
 | Settings         | see below                                                                                                                                                          |
 
 ## Settings
@@ -36,9 +36,9 @@ changed, depends on the permissions of the web user.
   window with unsaved changes asks first. This is the same on every page with settings, also on those under
   **View**. Lists (folders, profiles, users and so on) are changed right away through their dialogs, and buttons
   such as "Detect now" or "Pause" act at once.
-- **Home and startup**, **Colors**, **App icon**, **Tab highlights**, **Emoji** and **Shortcuts** are synced between your
-  devices. If one of these pages is changed on another device while you edit it, the change appears on your page; where both changed
-  the same thing, yours stays and is what **Save changes** stores.
+- **Home and startup**, **App appearance**, **Colors**, **Tab highlights**, **Emoji** and **Shortcuts** are synced
+  between your devices. If one of these pages is changed on another device while you edit it, the change appears on
+  your page; where both changed the same thing, yours stays and is what **Save changes** stores.
 - **Search settings**, the box at the top, finds pages and settings by name. Every word has to match, in the name
   of the setting, its explanation or the name of its page. Click a result to open the page; the setting is scrolled
   into view and marked for a moment. Enter opens the first result and Esc clears the box. Only pages that you are
@@ -65,9 +65,10 @@ changed, depends on the permissions of the web user.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
-- The toolbar buttons **Home**, **Favorite hubs**, **Download queue** and **ADL Search** open their window, or switch
-  to it if it is open already. Click the button again while the window is shown to close it. The same names in the
-  menus, and their keyboard shortcuts, only show the window.
+- The toolbar buttons **Home**, **Favorite hubs**, **Download queue**, **ADL Search**, **System log** and
+  **Settings** open their window, or switch to it if it is open already. Click the button again while the window is
+  shown to close it; Settings asks first if it has unsaved changes. The same names in the menus, their keyboard
+  shortcuts and the latest message in the status bar only show the window.
 
 ## Away mode
 
@@ -213,6 +214,25 @@ lowered number of searches fully applies after a restart of the client).
 Searches are saved by this web UI from this version on, including searches started from a feed entry; searches for
 a file hash aren't saved.
 
+## System log
+
+Closing the System log window doesn't stop the log: messages that arrive meanwhile are there when you open it
+again, and the status bar keeps showing the latest one.
+
+A dot on the **System log** button of the toolbar tells you of messages that you haven't seen, also while the window is
+closed: red for errors, orange for warnings. Other messages give no dot. It goes away when you open the log, on all
+your devices, as the client keeps track of what has been read. Phones have no toolbar; there the dot is on the **Log**
+quick access button, if you have chosen it under **Settings → View → Mobile quick access**.
+
+The log belongs to the client, not to the browser, so it also goes on while the page is closed or you're logged out:
+
+- The client keeps the latest **100** messages for the web UI. To see further back after being away, raise
+  **Settings → View → Histories → System log** (the web UI shows up to 1000). The change counts for messages from
+  then on.
+- That memory is emptied when the client restarts, and by "Clear the system log" in the log's context menu.
+- The client also writes system messages to a file by default (**Settings → System → Logging**, "%Y-%m-system.log"
+  in the log folder). That file isn't affected by a restart or by clearing.
+
 ## Searching
 
 A search window opened from a feed entry, "Search for alternates" and the like starts its search by itself. If no
@@ -283,33 +303,44 @@ The button writes the text code where there is one, so that others can read it i
 written as the character itself. On NMDC hubs such characters get lost unless the hub's character set is UTF-8
 (by default it is CP1252); ADC hubs transfer them.
 
-## App icon
+## App appearance
 
-**Settings → View → App icon** chooses the icon of the web UI: **AirDC++** (the coloured one, which is used until you
-choose another), **AirDC++ dark**, or **Your own picture** after **Upload a picture…**. Check the preview and press
-**Save changes**. Your picture is kept while another icon is chosen, until you press **Remove your picture**.
+**Settings → View → App appearance** sets the name and the icon of the web UI. Check the preview and press
+**Save changes**.
 
-- The icon is shown on the browser tab and with the notifications of the browser, also on the login page of a browser
-  that you have used before.
-- It is the same on all your devices. Other web users have their own.
+**App name** is what the web UI calls itself on the browser tab and what browsers suggest when you add it as an app.
+It is **AirDC++ Classic** until you enter another, of up to 40 characters; an empty field means the standard name. The
+login page and the About page keep saying AirDC++ Classic.
+
+The icon is **AirDC++** (the coloured one, which is used until you choose another), **AirDC++ dark**, or **Your own
+picture** after **Upload a picture…**. Your picture is kept while another icon is chosen, until you press **Remove your
+picture**.
+
+- The icon is shown on the browser tab and with the notifications of the browser. In a browser that you have used
+  before, the login page has your icon and your name on the tab as well.
+- Name and icon are the same on all your devices. Other web users have their own.
 - Pictures that the browser can show work, such as PNG, JPG, SVG, GIF, WebP and ICO, up to 10 MB. A square one looks
   best; others get see-through borders. It is stored as a PNG of at most 192 × 192 pixels, and an animated picture
   becomes a still one.
 
 ### As an app with its own window
 
-The page describes itself to the browser with a *web app manifest* that names the web UI and the chosen icon, and offers
-the icon for the home screen of Apple devices. Browsers use these when you add the web UI as an app, such as a web app
-of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
+The page describes itself to the browser with a *web app manifest* that states the chosen name and icon, and offers
+both for the home screen of Apple devices as well. Browsers use these when you add the web UI as an app, such as a web
+app of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
 
-- Add the app after you have logged in and saved your choice.
-- An app keeps the icon that it was made with. To change it, remove the app and add it again. In Firefox, click the
-  web app button in the address bar of the app's only window: this moves the page back into Firefox and removes the app.
-  Reload the page there, and add it to the taskbar again. This also applies to an app that was made with an earlier
-  version of this web UI or with the official one.
+- Add the app after you have logged in and saved your choices.
+- An app keeps the name and icon that it was made with. To change them, remove the app and add it again. In Firefox,
+  click the web app button in the address bar of the app's only window: this moves the page back into Firefox and
+  removes the app. Reload the page there, and add it to the taskbar again. This also applies to an app that was made
+  with an earlier version of this web UI or with the official one.
 - Firefox keeps its web apps, with their icons, in a list of its own. Clearing the browsing data doesn't remove them,
   and removing one only in Windows may leave it in the list; adding the page again then brings back the old icon. All
   web apps of one host name count as the same one, whatever their port.
+- **More than one of these web UIs** (such as two containers): give each its own **App name**, differing by more than
+  capital letters. Firefox on Windows (not the one from the Microsoft Store) names the shortcut of a web app after the
+  app, so two apps with one name share a shortcut, and with it can come the wrong icon. If you already added both:
+  remove both apps first, then set the names, reload the pages and add them again.
 - How the browsers use the manifest differs. It was checked with Chromium; for Firefox it follows the published source
   of Firefox.
 
@@ -318,10 +349,10 @@ of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
 | Same on all devices of a web user                      | Stored in each browser                                                |
 |--------------------------------------------------------|-----------------------------------------------------------------------|
 | Home widgets, their order on phones, feeds and notes   | text sizes, chat font, timestamps                                     |
-| colors, app icon, tab highlights and emoji             | notifications and the other browser settings                          |
+| colors, app name and icon, tab highlights and emoji    | notifications and the other browser settings                          |
 | keyboard shortcuts and thumb buttons                   | places and sizes of the Home widgets                                  |
 | "Show the Home tab", "Open the system log …"           | tab order, column widths, pane sizes, whether the transfer pane shows |
-|                                                        | the Queued and Shared boxes and the options of the file list filter   |
+| the quick access buttons of the phone menu             | the Queued and Shared boxes and the options of the file list filter   |
 
 The [ADL searches](#adl-search) and their two settings belong to the client, so they are the same for all web users.
 
@@ -329,12 +360,25 @@ Synced data is stored by the client in `WebUserData.json` in its configuration d
 If two devices change the same note before seeing each other's text, both versions are kept in the note. With a
 client without the patch, everything is stored in the browser and the pages say so.
 
+## Transfers
+
+Running downloads are listed first, running uploads second and everything else below them, in the transfer pane and
+in the Transfers window. Sorting by a column orders the rows within these three parts. A transfer that has completed
+a part keeps its place for 3 seconds, as the next part usually follows right away.
+
 ## Chat commands
 
 `/me <message>`, `/clear` and `/help` are handled by the web UI. Every command, including `/me`, is also passed to
 the client, so that extensions can react to it (for example the commands of `airdcpp-user-commands`). The client
 doesn't send command text to the hub or to the other user. As in the official web UI, a command that nothing
 handles does nothing.
+
+Only text that starts with `/` is held back. Text that starts with any other symbol, such as `!`, `+` or `§`, is sent
+to the hub as a chat message, which is how hub commands work. `$` and `|` have a special meaning in the protocol of
+NMDC hubs, so they are sent to those as `&#36;` and `&#124;`. NMDC hubs also have no common character set: the one
+under **Settings → Profile → Miscellaneous** (CP1252 unless changed) must suit the hub. With UTF-8, a hub that expects
+a Windows character set doesn't understand characters such as `§`. A hub may answer a command in its chat or in a
+private message, which opens a tab without switching to it.
 
 ## Refreshing the share
 
@@ -477,6 +521,9 @@ may not browse the files of the server type the folder instead.
 
 ## Users and bots
 
+Below the last user of a hub's user list is half a row of space, so that a scroll bar that lies on top of the list
+(as in Firefox on Windows 11) doesn't cover that user.
+
 Double-clicking a user in a user list (or pressing Enter on one) opens the user's file list. For a **bot** it opens a
 private chat instead, as bots normally share nothing; **Get file list** stays in its menu. The entry in bold is what a
 double click does. On a phone, tapping a user opens this menu. A user counts as a bot when the hub says so.
@@ -550,12 +597,18 @@ If your mouse software gives the buttons another job, the browser never hears of
 On a phone the layout changes to one window at a time. The menu button opens the window list and menus,
 **⋮** opens the menu of a row and a long press starts selecting several rows.
 
-At the bottom of that menu are four buttons that stay in place while the list of windows scrolls:
+At the bottom of that menu are up to four quick access buttons that stay in place while the list of windows scrolls.
+From the start they are:
 
 - **Away** turns away mode on and off; the menu stays open. The button is marked while you are away, with a **z** when
   the client turned it on by itself (see [Away mode](#away-mode)).
 - **Search** opens a search window. If one that you haven't searched with is already open, it is shown instead.
 - **Queue** and **Transfers** show the download queue and the transfers.
+
+**Settings → View → Mobile quick access** gives each button another function, or none. The choices are the four above and
+**Home**, **Log** (system log), **Favorites**, **ADL** (ADL Search), **Settings**, **My list** (own file list),
+**Connect** (quick connect), **Refresh** (refresh share) and **Last** (the window used before). Choosing a function
+that another button has lets the two swap places. The settings are the same on all your devices.
 
 The button of the window that is shown is marked; close windows with the **×** buttons.
 
