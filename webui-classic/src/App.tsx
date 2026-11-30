@@ -30,6 +30,7 @@ import { SearchSpy } from './views/SearchSpy';
 import { SettingsView } from './views/settings/Settings';
 import { SystemLog } from './views/SystemLog';
 import { Transfers } from './views/Transfers';
+import { TvSchedule } from './views/TvSchedule';
 
 const WindowContent = ({ tabKey, active }: { tabKey: string; active: boolean }) => {
   const id = windowId(tabKey);
@@ -44,6 +45,8 @@ const WindowContent = ({ tabKey, active }: { tabKey: string; active: boolean }) 
       return <FavoriteUsers active={active} />;
     case 'spy':
       return <SearchSpy />;
+    case 'tv':
+      return <TvSchedule active={active} />;
     case 'queue':
       return <Queue />;
     case 'transfers':

@@ -12,6 +12,7 @@ import {
   Search,
   Settings,
   Star,
+  Tv,
   UserStar,
   Zap,
 } from 'lucide-react';
@@ -63,6 +64,7 @@ const BUTTONS: Record<QuickFunctionId, Button> = {
   },
   adl: { icon: <ListFilter size={SIZE} className="i-search" />, run: () => showWindow('adl'), window: 'adl' },
   spy: { icon: <Radar size={SIZE} className="i-search" />, run: () => showWindow('spy'), window: 'spy' },
+  tv: { icon: <Tv size={SIZE} className="i-info" />, run: () => showWindow('tv'), window: 'tv' },
   settings: { icon: <Settings size={SIZE} />, run: () => openSettings(), window: 'settings' },
   own_list: { icon: <FolderOpen size={SIZE} className="i-folder" />, run: openOwnList },
   quick_connect: { icon: <Zap size={SIZE} className="i-warn" />, run: quickConnect },

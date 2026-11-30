@@ -18,7 +18,16 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, EllipsisVertical, X } fr
 import { emptySelection, moveCursor, select, selectAll, type Selection } from '../lib/selection';
 import { load, save } from '../lib/storage';
 import { useLocalSettings } from '../store/localSettings';
-import { buildRows, scrollToRow, sortItems, visibleRange, type Group, type SortState, type SortValue } from '../lib/table';
+import {
+  buildRows,
+  collapsedGroups,
+  scrollToRow,
+  sortItems,
+  visibleRange,
+  type Group,
+  type SortState,
+  type SortValue,
+} from '../lib/table';
 import { fontOf, widest } from '../lib/textWidth';
 import { useIsMobile } from '../lib/useIsMobile';
 import { openMenu, type MenuEntry, type MenuPosition } from '../store/ui';
@@ -54,6 +63,10 @@ interface Props<T> {
   rowClass?: (item: T) => string | undefined;
   groups?: Group[];
   groupOf?: (item: T) => string;
+  /** Groups that are closed until the user opens them */
+  collapsedByDefault?: (group: string) => boolean;
+  /** The list is shown from this group on, also while items are added above it, until the user uses the list */
+  startAtGroup?: string;
   defaultSort?: SortState;
   menu?: (items: T[]) => RowMenu;
   onActivate?: (item: T) => void;
@@ -107,6 +120,8 @@ export function DataTable<T>({
   rowClass,
   groups,
   groupOf,
+  collapsedByDefault,
+  startAtGroup,
   defaultSort,
   menu,
   onActivate,
@@ -130,13 +145,16 @@ export function DataTable<T>({
 
   const [preferences, setPreferences] = useState(() => load<Preferences>(`table.${id}`, {}));
   const [selection, setSelection] = useState<Selection>(emptySelection);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  /** Groups that the user has opened or closed */
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
   const [selecting, setSelecting] = useState(false);
   const [viewport, setViewport] = useState({ top: 0, height: 400 });
   const scroller = useRef<HTMLDivElement>(null);
   const typed = useRef({ text: '', at: 0 });
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
+  /** Following the start group: where the list was last put, and whether the user has taken over */
+  const follow = useRef({ top: 0, ended: false });
 
   const update = (change: Partial<Preferences>) =>
     setPreferences((old) => {
@@ -209,8 +227,8 @@ export function DataTable<T>({
     [items, sort?.column, sort?.desc],
   );
   const rows = useMemo(
-    () => buildRows(sorted, itemKey, groups, groupOf, collapsed),
-    [sorted, groups, collapsed],
+    () => buildRows(sorted, itemKey, groups, groupOf, collapsedGroups(groups, toggled, collapsedByDefault)),
+    [sorted, groups, toggled],
   );
   const { order, byKey } = useMemo(() => {
     const order: string[] = [];
@@ -279,6 +297,15 @@ export function DataTable<T>({
   useLayoutEffect(() => {
     scroller.current!.scrollLeft = 0;
   }, [scrollKey]);
+
+  useLayoutEffect(() => {
+    const index = follow.current.ended ? -1 : rows.findIndex((r) => r.key === `group:${startAtGroup}`);
+    if (index !== -1) {
+      const el = scroller.current!;
+      el.scrollTop = index * rowHeight;
+      follow.current.top = el.scrollTop;
+    }
+  }, [rows, startAtGroup, rowHeight]);
 
   /* Menus */
 
@@ -607,8 +634,17 @@ export function DataTable<T>({
         aria-label={label}
         aria-multiselectable="true"
         aria-rowcount={rows.length}
-        onKeyDown={onKeyDown}
+        onKeyDown={(e) => {
+          follow.current.ended = true;
+          onKeyDown(e);
+        }}
+        onPointerDownCapture={() => (follow.current.ended = true)}
         onScroll={(e) => {
+          // A scroll bar or the wheel doesn't have to report anything else
+          if (Math.abs(e.currentTarget.scrollTop - follow.current.top) > 1) {
+            follow.current.ended = true;
+          }
+
           cancelPress();
           setViewport({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight });
         }}
@@ -662,12 +698,12 @@ export function DataTable<T>({
                     style={{ height: rowHeight }}
                     aria-expanded={!row.collapsed}
                     onClick={() => {
-                      const next = new Set(collapsed);
+                      const next = new Set(toggled);
                       if (!next.delete(row.group.id)) {
                         next.add(row.group.id);
                       }
 
-                      setCollapsed(next);
+                      setToggled(next);
                     }}
                   >
                     {row.collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}

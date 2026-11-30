@@ -1,0 +1,362 @@
+import { RefreshCw, SlidersHorizontal, Tv } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { copyText, openSearch } from '../actions';
+import { DataTable, type Column, type RowMenu } from '../components/DataTable';
+import { useAccess } from '../lib/access';
+import {
+  allSources,
+  CHOICE_FIELDS,
+  choiceOptions,
+  choiceSummary,
+  choiceText,
+  dateSearch,
+  dayKey,
+  dayTitle,
+  defaultSearch,
+  episodeCode,
+  episodeSearch,
+  filterEpisodes,
+  localTime,
+  noChoice,
+  rangeDates,
+  searchName,
+  sourceName,
+  TVMAZE_SITE,
+  type ChoiceField,
+  type TvRange,
+  type TvRow,
+} from '../lib/tvSchedule';
+import { useIsMobile } from '../lib/useIsMobile';
+import {
+  pauseSchedule,
+  resetChoices,
+  setChoice,
+  setRange,
+  setSources,
+  shownEpisodes,
+  updateSchedule,
+  useTv,
+} from '../store/tv';
+import { showCustomDialog } from '../store/ui';
+
+/** Old schedules are fetched again while the window is open */
+const CHECK_MS = 60_000;
+/** Longer lists of choices can be searched */
+const SEARCHABLE = 12;
+
+const RANGES: [TvRange, string][] = [
+  ['today', 'Today'],
+  ['week', 'Week'],
+  ['month', 'Month'],
+];
+
+const COLUMNS: Column<TvRow>[] = [
+  { id: 'show', title: 'Show', width: 260, value: (e) => e.show },
+  { id: 'code', title: 'Episode', width: 85, mobile: 'detail', keep: true, value: episodeCode },
+  { id: 'name', title: 'Title', width: 230, mobile: 'detail', value: (e) => e.name },
+  {
+    id: 'time',
+    title: 'Your time',
+    width: 85,
+    mobile: 'right',
+    // Episodes without a time come last
+    value: (e) => e.start ?? Number.MAX_SAFE_INTEGER,
+    render: (e) => localTime(e.start),
+  },
+  { id: 'channel', title: 'Channel', width: 140, mobile: 'detail', keep: true, value: (e) => e.channel },
+  { id: 'airtime', title: 'Channel time', width: 90, defaultHidden: true, value: (e) => e.airtime },
+  { id: 'airdate', title: 'Air date', width: 85, defaultHidden: true, value: (e) => e.airdate },
+  { id: 'type', title: 'Type', width: 90, value: (e) => e.showType },
+  { id: 'genres', title: 'Genres', width: 180, value: (e) => e.genres.join(', ') },
+  { id: 'language', title: 'Language', width: 90, value: (e) => e.language },
+];
+
+const useShownEpisodes = () => {
+  const range = useTv((s) => s.range);
+  const today = useTv((s) => s.today);
+  const sources = useTv((s) => s.sources);
+  const days = useTv((s) => s.days);
+  return useMemo(() => shownEpisodes({ range, today, sources, days }), [range, today, sources, days]);
+};
+
+const SourceList = ({ close }: { close: () => void }) => {
+  const sources = useTv((s) => s.sources);
+
+  const toggle = (source: string, on: boolean) =>
+    setSources(allSources().filter((s) => (s === source ? on : sources.includes(s))));
+
+  return (
+    <>
+      <div className="dialog-body">
+        <p>The schedules to show. Each of them is fetched for every day, so more of them take longer to load.</p>
+        <div className="tv-choices">
+          {allSources().map((source) => (
+            <label key={source} className="check-field">
+              <input type="checkbox" checked={sources.includes(source)} onChange={(e) => toggle(source, e.target.checked)} />
+              {sourceName(source)}
+            </label>
+          ))}
+        </div>
+      </div>
+      <div className="dialog-buttons">
+        <button type="button" onClick={close}>
+          Done
+        </button>
+      </div>
+    </>
+  );
+};
+
+const ChoiceList = ({ field, title, close }: { field: ChoiceField; title: string; close: () => void }) => {
+  const choice = useTv((s) => s.choices[field]);
+  const episodes = useShownEpisodes();
+  const [find, setFind] = useState('');
+  const options = choiceOptions(episodes, field, choice.values);
+  const found = options.filter((o) => choiceText(o.value).toLowerCase().includes(find.toLowerCase()));
+
+  const toggle = (value: string, on: boolean) =>
+    setChoice(field, {
+      ...choice,
+      values: on ? [...choice.values, value] : choice.values.filter((v) => v !== value),
+    });
+
+  const mode = (exclude: boolean, label: string) => (
+    <label className="check-field">
+      <input
+        type="radio"
+        name={`tv-${field}`}
+        checked={choice.exclude === exclude}
+        onChange={() => setChoice(field, { ...choice, exclude })}
+      />
+      {label}
+    </label>
+  );
+
+  return (
+    <>
+      <div className="dialog-body">
+        <div className="tv-mode">
+          {mode(false, 'Show only the ticked')}
+          {mode(true, 'Hide the ticked')}
+        </div>
+        {options.length > SEARCHABLE && (
+          <input
+            type="search"
+            placeholder="Find..."
+            aria-label={`Find ${title.toLowerCase()}`}
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+          />
+        )}
+        <div className="tv-choices">
+          {found.map(({ value, episodes }) => (
+            <label key={value} className="check-field">
+              <input
+                type="checkbox"
+                checked={choice.values.includes(value)}
+                onChange={(e) => toggle(value, e.target.checked)}
+              />
+              <span>{choiceText(value)}</span>
+              <span className="tv-count">{episodes}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+      <div className="dialog-buttons">
+        <button type="button" disabled={!choice.values.length} onClick={() => setChoice(field, noChoice())}>
+          Clear
+        </button>
+        <button type="button" onClick={close}>
+          Done
+        </button>
+      </div>
+    </>
+  );
+};
+
+const copyLine = (e: TvRow) => [e.show, episodeCode(e), e.name].filter(Boolean).join(' - ');
+
+export const TvSchedule = ({ active }: { active: boolean }) => {
+  const range = useTv((s) => s.range);
+  const today = useTv((s) => s.today);
+  const sources = useTv((s) => s.sources);
+  const days = useTv((s) => s.days);
+  const choices = useTv((s) => s.choices);
+  const progress = useTv((s) => s.progress);
+  const error = useTv((s) => s.error);
+  const all = useShownEpisodes();
+  const [search, setSearch] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const mobile = useIsMobile();
+  const canSearch = useAccess()('search');
+
+  // A window that is opened again starts with today
+  useEffect(() => () => setRange('today'), []);
+
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+
+    updateSchedule();
+    const timer = setInterval(() => updateSchedule(), CHECK_MS);
+    return () => {
+      clearInterval(timer);
+      pauseSchedule();
+    };
+  }, [active, range, sources]);
+
+  const rows = useMemo(() => filterEpisodes(all, search, choices), [all, search, choices]);
+  const groups = useMemo(
+    () =>
+      range === 'today' ? undefined : rangeDates(range, today).map((day) => ({ id: day, title: dayTitle(day, today) })),
+    [range, today],
+  );
+
+  const find = (pattern: string) => openSearch({ pattern });
+
+  const menu = (items: TvRow[]): RowMenu => {
+    const one = items.length === 1 ? items[0] : null;
+    const entry = (label: string, pattern: string | null) => ({
+      label,
+      // The one that a double click runs
+      bold: !!one && pattern === defaultSearch(one),
+      disabled: !canSearch || !pattern,
+      onClick: () => find(pattern!),
+    });
+
+    return {
+      entries: [
+        entry('Search episode', one && episodeSearch(one)),
+        entry('Search show', one && searchName(one.show)),
+        entry('Search air date', one && dateSearch(one)),
+        'separator',
+        { label: 'Copy', onClick: () => void copyText(items.map(copyLine).join('\n')) },
+        {
+          label: 'Open on TVmaze',
+          disabled: !one?.url,
+          onClick: () => window.open(one!.url, '_blank', 'noopener,noreferrer'),
+        },
+      ],
+    };
+  };
+
+  const dialog = (title: string, body: (close: () => void) => ReactNode) =>
+    void showCustomDialog(title, (close) => body(() => close(null)));
+
+  const filtered = CHOICE_FIELDS.filter(([field]) => choices[field].values.length).length;
+  const sourceSummary = sources.length
+    ? `Sources: ${sourceName(sources[0])}${sources.length > 1 ? ` +${sources.length - 1}` : ''}`
+    : 'Sources: none';
+
+  const missing = rangeDates(range, today).some((day) => sources.some((source) => !days[dayKey(source, day)]));
+  const emptyText = !sources.length
+    ? 'Choose at least one source'
+    : all.length
+      ? 'No episodes match the filters'
+      : missing
+        ? (error ?? 'Loading…')
+        : 'No episodes';
+
+  return (
+    <div className="view">
+      <div className="tv-bar">
+        <div className="tv-ranges" role="tablist" aria-label="Period">
+          {RANGES.map(([id, title]) => (
+            <button key={id} type="button" role="tab" aria-selected={range === id} onClick={() => setRange(id)}>
+              {title}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          placeholder="Filter by name..."
+          aria-label="Filter by name"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {mobile && (
+          <button
+            type="button"
+            className={`tv-toggle${filtered ? ' active' : ''}`}
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            <SlidersHorizontal size={14} /> Filters{filtered ? ` (${filtered})` : ''}
+          </button>
+        )}
+        {(!mobile || showFilters) && (
+          <div className="tv-filters">
+            <button type="button" onClick={() => dialog('Sources', (close) => <SourceList close={close} />)}>
+              {sourceSummary}
+            </button>
+            {CHOICE_FIELDS.map(([field, title]) => (
+              <button
+                key={field}
+                type="button"
+                className={choices[field].values.length ? 'active' : undefined}
+                onClick={() => dialog(title, (close) => <ChoiceList field={field} title={title} close={close} />)}
+              >
+                {choiceSummary(title, choices[field])}
+              </button>
+            ))}
+            {(filtered > 0 || search) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  resetChoices();
+                }}
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="view-main">
+        <DataTable
+          // Each period starts at its top, with the past days closed
+          key={range}
+          id="tv"
+          label="TV episodes"
+          columns={COLUMNS}
+          items={rows}
+          itemKey={(e) => String(e.id)}
+          icon={() => <Tv size={13} className="i-info" />}
+          groups={groups}
+          groupOf={(e) => e.day}
+          collapsedByDefault={(day) => day < today}
+          startAtGroup={range === 'today' ? undefined : today}
+          defaultSort={{ column: 'time', desc: false }}
+          onActivate={(e) => canSearch && find(defaultSearch(e))}
+          menu={menu}
+          mobileTap="menu"
+          empty={emptyText}
+        />
+      </div>
+      <div className="view-buttons tv-status">
+        <span>
+          {rows.length === all.length ? `${all.length} episodes` : `${rows.length} of ${all.length} episodes`}
+        </span>
+        {progress && (
+          <span role="status">
+            Loading schedules: {progress.done} of {progress.total}
+          </span>
+        )}
+        {error && (
+          <span className="tv-error" role="alert">
+            {error}
+          </span>
+        )}
+        <span className="grow" />
+        <button type="button" title="Fetch the shown days again" onClick={() => updateSchedule(true)}>
+          <RefreshCw size={12} /> {error ? 'Try again' : 'Refresh'}
+        </button>
+        <a href={TVMAZE_SITE} target="_blank" rel="noopener noreferrer" title="Licensed under CC BY-SA 4.0">
+          Data from TVmaze (CC BY-SA)
+        </a>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,331 @@
+import { describe, expect, it } from 'vitest';
+import { LIMIT, LIMIT_MS, TvLoader, type LoaderDeps, type LoaderState } from '../src/lib/tvLoader';
+import { buildRows, collapsedGroups } from '../src/lib/table';
+import {
+  choiceOptions,
+  choiceSummary,
+  collectEpisodes,
+  dateSearch,
+  dayTitle,
+  defaultSearch,
+  episodeCode,
+  episodeSearch,
+  filterEpisodes,
+  loadOrder,
+  localTime,
+  parseSchedule,
+  rangeDates,
+  sanitizeChoices,
+  sanitizeSources,
+  scheduleUrl,
+  searchName,
+  type DayData,
+  type TvEpisode,
+} from '../src/lib/tvSchedule';
+
+// The shapes of TVmaze's answers, with the fields that are used
+const networkItem = {
+  id: 1,
+  url: 'https://www.tvmaze.com/episodes/1/a',
+  name: 'Pilot',
+  season: 1,
+  number: 2,
+  type: 'regular',
+  airdate: '2026-11-30',
+  airtime: '20:00',
+  airstamp: '2026-12-01T01:00:00+00:00',
+  show: {
+    name: "Grey's Anatomy",
+    url: 'https://www.tvmaze.com/shows/1/greys',
+    type: 'Scripted',
+    language: 'English',
+    genres: ['Drama', 'Medical'],
+    network: { name: 'ABC' },
+    webChannel: null,
+  },
+};
+const streamingItem = {
+  id: 2,
+  url: 'https://www.tvmaze.com/episodes/2/b',
+  name: 'Episode 3',
+  season: 2,
+  number: 3,
+  type: 'regular',
+  airdate: '2026-11-30',
+  airtime: '',
+  airstamp: '2026-11-30T12:00:00+00:00',
+  _embedded: {
+    show: { name: 'The Champions', type: 'Reality', language: null, genres: [], network: null, webChannel: { name: 'YouTube' } },
+  },
+};
+
+const episode = (change: Partial<TvEpisode> = {}): TvEpisode => ({ ...parseSchedule([networkItem], 'US')[0], ...change });
+
+describe('TVmaze addresses', () => {
+  it('asks for a country or for the global streaming services', () => {
+    expect(scheduleUrl('US', '2026-11-30')).toBe('https://api.tvmaze.com/schedule?country=US&date=2026-11-30');
+    expect(scheduleUrl('web', '2026-11-30')).toBe('https://api.tvmaze.com/schedule/web?date=2026-11-30&country=');
+  });
+
+  it('keeps only known sources', () => {
+    expect(sanitizeSources(null)).toEqual(['web', 'US']);
+    expect(sanitizeSources(['SE', 'xx', 'SE', 'web', 4])).toEqual(['SE', 'web']);
+    expect(sanitizeSources([])).toEqual([]);
+  });
+});
+
+describe('days', () => {
+  it('gives today, the week from Monday and the calendar month', () => {
+    expect(rangeDates('today', '2026-11-30')).toEqual(['2026-11-30']);
+    // 30 November 2026 is a Monday
+    expect(rangeDates('week', '2026-11-30')).toEqual([
+      '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06',
+    ]);
+    // A Sunday belongs to the week that began six days earlier
+    expect(rangeDates('week', '2026-11-29')[0]).toBe('2026-11-23');
+    const month = rangeDates('month', '2026-02-10');
+    expect([month[0], month.at(-1), month.length]).toEqual(['2026-02-01', '2026-02-28', 28]);
+    expect(rangeDates('month', '2028-02-10')).toHaveLength(29);
+    // The clocks change at the end of March
+    expect(new Set(rangeDates('month', '2026-03-15')).size).toBe(31);
+  });
+
+  it('fetches today first, then the coming days and then the past ones', () => {
+    expect(loadOrder(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04'], '2026-11-03')).toEqual([
+      '2026-11-03', '2026-11-04', '2026-11-02', '2026-11-01',
+    ]);
+  });
+
+  it('names the days', () => {
+    expect(dayTitle('2026-11-30', '2026-11-30')).toBe('Monday 30 November (today)');
+    expect(dayTitle('2026-12-01', '2026-11-30')).toBe('Tuesday 1 December');
+  });
+
+  it('closes past days until they are opened', () => {
+    const groups = ['a', 'b'].map((id) => ({ id, title: id }));
+    const past = (id: string) => id === 'a';
+    expect([...collapsedGroups(groups, new Set(), past)]).toEqual(['a']);
+    expect([...collapsedGroups(groups, new Set(['a', 'b']), past)]).toEqual(['b']);
+    // Lists without such groups behave as before
+    expect([...collapsedGroups(groups, new Set(['b']))]).toEqual(['b']);
+    const rows = buildRows(['a1'], (i) => i, groups, (i) => i[0], collapsedGroups(groups, new Set(), past));
+    expect(rows.map((r) => r.kind)).toEqual(['group']);
+  });
+});
+
+describe('episodes', () => {
+  it('reads network and streaming items', () => {
+    const [network] = parseSchedule([networkItem], 'US');
+    expect(network).toMatchObject({ show: "Grey's Anatomy", channel: 'ABC', airtime: '20:00', genres: ['Drama', 'Medical'] });
+    expect(network.start).toBe(Date.parse('2026-12-01T01:00:00+00:00'));
+
+    const [streaming] = parseSchedule([streamingItem], 'web');
+    expect(streaming).toMatchObject({ show: 'The Champions', channel: 'YouTube', language: '', genres: [] });
+    // No time is given, so none is shown
+    expect(streaming.start).toBeNull();
+    expect(localTime(streaming.start)).toBe('');
+  });
+
+  it('skips unusable items and rejects other answers', () => {
+    expect(parseSchedule([null, {}, { id: 3 }, networkItem], 'US')).toHaveLength(1);
+    expect(() => parseSchedule({ message: 'no' }, 'US')).toThrow('Unexpected');
+  });
+
+  it('only keeps addresses of TVmaze', () => {
+    const [e] = parseSchedule([{ ...networkItem, url: 'javascript:alert(1)' }], 'US');
+    expect(e.url).toBe('');
+  });
+
+  it('shows the day and time where the browser is', () => {
+    expect(localTime(new Date(2026, 11, 1, 2, 5).getTime())).toBe('Tue 02:05');
+  });
+
+  it('writes episode numbers', () => {
+    expect(episodeCode(episode())).toBe('S01E02');
+    expect(episodeCode(episode({ season: 22, number: 118 }))).toBe('S22E118');
+    expect(episodeCode(episode({ number: null, special: true }))).toBe('Special');
+    expect(episodeCode(episode({ number: null }))).toBe('');
+  });
+
+  it('builds searches', () => {
+    expect(searchName("Grey's Anatomy")).toBe('Greys Anatomy');
+    expect(searchName('Law & Order: Special Victims Unit (US)')).toBe('Law Order Special Victims Unit US');
+    expect(searchName('Allt för Sverige')).toBe('Allt för Sverige');
+    expect(searchName('???')).toBe('???');
+    expect(episodeSearch(episode())).toBe('Greys Anatomy S01E02');
+    expect(dateSearch(episode())).toBe('Greys Anatomy 2026 11 30');
+    expect(defaultSearch(episode())).toBe('Greys Anatomy S01E02');
+    // Numbered by year: found by the date
+    expect(episodeSearch(episode({ season: 2026 }))).toBeNull();
+    expect(defaultSearch(episode({ season: 2026 }))).toBe('Greys Anatomy 2026 11 30');
+    expect(defaultSearch(episode({ number: null }))).toBe('Greys Anatomy');
+  });
+
+  it('lists an episode once, on its first day', () => {
+    const days = {
+      'US|2026-11-30': { fetched: 0, episodes: [episode()] },
+      'US|2026-12-01': { fetched: 0, episodes: [episode(), episode({ id: 5 })] },
+      'SE|2026-11-30': { fetched: 0, episodes: [episode({ id: 6 })] },
+    };
+    const rows = collectEpisodes(['2026-11-30', '2026-12-01'], ['US'], days);
+    expect(rows.map((r) => [r.id, r.day])).toEqual([[1, '2026-11-30'], [5, '2026-12-01']]);
+  });
+});
+
+describe('filters', () => {
+  const list = [
+    episode({ id: 1 }),
+    episode({ id: 2, show: 'Evening News', name: 'Monday', showType: 'News', genres: [], channel: 'CBS' }),
+  ];
+  const none = sanitizeChoices(null);
+  const ids = (search: string, change: object = {}) =>
+    filterEpisodes(list, search, { ...none, ...change }).map((e) => e.id);
+
+  it('searches show names and titles', () => {
+    expect(ids('')).toEqual([1, 2]);
+    expect(ids('greys pil')).toEqual([1]);
+    expect(ids("grey's")).toEqual([1]);
+    expect(ids('news monday')).toEqual([2]);
+    expect(ids('absent')).toEqual([]);
+  });
+
+  it('shows or hides the ticked values', () => {
+    expect(ids('', { type: { values: ['News'], exclude: false } })).toEqual([2]);
+    expect(ids('', { type: { values: ['News'], exclude: true } })).toEqual([1]);
+    // Any of the genres counts
+    expect(ids('', { genre: { values: ['Medical'], exclude: false } })).toEqual([1]);
+    expect(ids('', { genre: { values: ['Medical'], exclude: true } })).toEqual([2]);
+    expect(ids('', { genre: { values: [''], exclude: false } })).toEqual([2]);
+    expect(ids('', { channel: { values: ['ABC', 'CBS'], exclude: false }, type: { values: ['News'], exclude: true } })).toEqual([1]);
+  });
+
+  it('lists the choices with their numbers, and ticked ones that are absent', () => {
+    expect(choiceOptions(list, 'genre', ['Western'])).toEqual([
+      { value: 'Drama', episodes: 1 },
+      { value: 'Medical', episodes: 1 },
+      { value: 'Western', episodes: 0 },
+      { value: '', episodes: 1 },
+    ]);
+  });
+
+  it('summarizes a filter', () => {
+    expect(choiceSummary('Type', { values: [], exclude: true })).toBe('Type: all');
+    expect(choiceSummary('Type', { values: ['News', 'Sports'], exclude: true })).toBe('Type: not News +1');
+    expect(choiceSummary('Genre', { values: [''], exclude: false })).toBe('Genre: Not given');
+  });
+
+  it('ignores damaged stored filters', () => {
+    expect(sanitizeChoices({ type: { values: [1, 'News'], exclude: 'yes' }, genre: 5 }).type).toEqual({
+      values: ['News'],
+      exclude: false,
+    });
+  });
+});
+
+describe('fetching', () => {
+  const setup = (answer: (url: string, n: number) => number | 'offline' = () => 200, stored: Record<string, DayData> = {}) => {
+    let time = 1_000_000;
+    const requests: { url: string; at: number }[] = [];
+    const state: LoaderState = { days: {}, progress: null, error: null };
+    const kept: Record<string, DayData> = { ...stored };
+    const deps: LoaderDeps = {
+      fetch: async (url) => {
+        requests.push({ url, at: time });
+        const status = answer(url, requests.length);
+        if (status === 'offline') {
+          throw new TypeError('offline');
+        }
+
+        return { ok: status === 200, status, json: async () => [{ ...networkItem, id: requests.length }] };
+      },
+      cache: { get: async (key) => kept[key], set: async (key, data) => void (kept[key] = data) },
+      now: () => time,
+      sleep: async (ms) => void (time += ms),
+      publish: (change) => Object.assign(state, change),
+    };
+    return { loader: new TvLoader(deps), requests, state, kept, pass: (ms: number) => (time += ms) };
+  };
+  const days = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ source: 'US', date: `2026-12-${String(i + 1).padStart(2, '0')}` }));
+
+  it('fetches each day once and keeps it', async () => {
+    const t = setup();
+    await t.loader.want(days(2), '2026-12-01');
+    await t.loader.want(days(2), '2026-12-01');
+    expect(t.requests).toHaveLength(2);
+    expect(Object.keys(t.kept)).toEqual(['US|2026-12-01', 'US|2026-12-02']);
+    expect(t.state.progress).toBeNull();
+    expect(t.state.error).toBeNull();
+  });
+
+  it('stays within the limit of TVmaze', async () => {
+    const t = setup();
+    await t.loader.want(days(31).concat(days(31).map((d) => ({ ...d, source: 'web' }))), '2026-12-01');
+    expect(t.requests).toHaveLength(62);
+    t.requests.slice(LIMIT).forEach((r, i) => expect(r.at - t.requests[i].at).toBeGreaterThanOrEqual(LIMIT_MS));
+  });
+
+  it('uses stored days until they are old: an hour, past days a day', async () => {
+    const stored = { 'US|2026-12-01': { fetched: 1_000_000, episodes: [] }, 'US|2026-12-02': { fetched: 1_000_000, episodes: [] } };
+    const t = setup(undefined, stored);
+    await t.loader.want(days(2), '2026-12-02');
+    expect(t.requests).toHaveLength(0);
+    expect(Object.keys(t.state.days)).toHaveLength(2);
+
+    t.pass(2 * 60 * 60 * 1000);
+    await t.loader.want(days(2), '2026-12-02');
+    expect(t.requests.map((r) => r.url.slice(-10))).toEqual(['2026-12-02']);
+
+    t.pass(23 * 60 * 60 * 1000);
+    await t.loader.want(days(1), '2026-12-02');
+    expect(t.requests).toHaveLength(2);
+  });
+
+  it('fetches everything again when asked to', async () => {
+    const t = setup();
+    await t.loader.want(days(2), '2026-12-01');
+    t.pass(1000);
+    await t.loader.want(days(2), '2026-12-01', true);
+    expect(t.requests).toHaveLength(4);
+  });
+
+  it('waits and tries again when there were too many requests', async () => {
+    const t = setup((_, n) => (n === 1 ? 429 : 200));
+    await t.loader.want(days(1), '2026-12-01');
+    expect(t.requests).toHaveLength(2);
+    expect(t.requests[1].at - t.requests[0].at).toBeGreaterThanOrEqual(LIMIT_MS);
+    expect(t.state.error).toBeNull();
+  });
+
+  it('goes on after a day that fails', async () => {
+    const t = setup((url) => (url.endsWith('2026-12-01') ? 500 : 200));
+    await t.loader.want(days(3), '2026-12-01');
+    expect(t.requests).toHaveLength(3);
+    expect(t.state.error).toBe('TVmaze answered with error 500');
+    expect(Object.keys(t.state.days)).toEqual(['US|2026-12-02', 'US|2026-12-03']);
+  });
+
+  it('stops when TVmaze cannot be reached, and tries again when asked', async () => {
+    let offline = true;
+    const t = setup(() => (offline ? 'offline' : 200));
+    await t.loader.want(days(5), '2026-12-01');
+    expect(t.requests).toHaveLength(1);
+    expect(t.state.error).toBe('TVmaze could not be reached');
+    offline = false;
+    await t.loader.want(days(5), '2026-12-01');
+    expect(t.requests).toHaveLength(6);
+    expect(t.state.error).toBeNull();
+  });
+
+  it('fetches nothing more once stopped', async () => {
+    let stop = () => {};
+    const t = setup(() => {
+      stop();
+      return 200;
+    });
+    stop = () => void t.loader.want([], '2026-12-01');
+    await t.loader.want(days(5), '2026-12-01');
+    expect(t.requests).toHaveLength(1);
+    expect(t.state.progress).toBeNull();
+  });
+});

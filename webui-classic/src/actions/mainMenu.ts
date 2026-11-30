@@ -117,6 +117,7 @@ export const viewMenu = (): MenuEntry[] => [
   { label: 'Transfers', keys: activeKeys('transfers'), onClick: () => showWindow('transfers') },
   { label: 'ADL Search', keys: activeKeys('adl'), onClick: () => showWindow('adl') },
   { label: 'Search Spy', onClick: () => showWindow('spy') },
+  { label: 'TV schedule', onClick: () => showWindow('tv') },
   { label: 'New search', keys: activeKeys('search'), onClick: () => openSearch() },
   'separator',
   {

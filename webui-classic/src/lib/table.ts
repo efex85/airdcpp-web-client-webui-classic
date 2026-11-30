@@ -34,6 +34,13 @@ export const sortItems = <T>(items: T[], value: ((item: T) => SortValue) | undef
     .map((x) => x.item);
 };
 
+/** The closed groups: those that are closed to begin with or have been closed since, but not both */
+export const collapsedGroups = (
+  groups: Group[] = [],
+  toggled: ReadonlySet<string>,
+  byDefault: (group: string) => boolean = () => false,
+): ReadonlySet<string> => new Set(groups.filter((g) => toggled.has(g.id) !== byDefault(g.id)).map((g) => g.id));
+
 /** Items of the same group are listed under a header, in the order of the given groups */
 export const buildRows = <T>(
   items: T[],

@@ -16,6 +16,7 @@ import {
   Server,
   Settings,
   Star,
+  Tv,
   UserStar,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -61,6 +62,8 @@ export const windowInfo = (
       return { title: 'Favorite users', icon: <UserStar size={ICON} className="i-star" />, attention: null };
     case 'spy':
       return { title: 'Search Spy', icon: <Radar size={ICON} className="i-search" />, attention: null };
+    case 'tv':
+      return { title: 'TV schedule', icon: <Tv size={ICON} className="i-info" />, attention: null };
     case 'queue':
       return { title: 'Download queue', icon: <Download size={ICON} className="i-down" />, attention: null };
     case 'settings':

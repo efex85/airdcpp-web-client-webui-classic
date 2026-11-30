@@ -16,6 +16,7 @@ between devices, the emoticon packs, ADL Search and the favorite users need daem
 | Private messages | including the transport encryption state                                                                                                                           |
 | Search           | type, size and excluded words, hub selection, sources of grouped results, priority, whole folders, view a file, find an NFO                                        |
 | Search Spy       | the searches of other users as they arrive                                                                                                                         |
+| TV schedule      | today's, this week's and this month's TV episodes from TVmaze, with filters                                                                                        |
 | File lists       | folder tree, filter, **Match ADL**, download to favorite folders or any folder, item details, view files, Find NFO, own list per share profile, "Refresh in share" |
 | Viewed files     | text and NFO files (with working links), images, audio and video, one window each                                                                                  |
 | Download queue   | priorities, pause and resume all, files and sources of a bundle, remove a user, rescan or force in share after a failed content check, remove completed            |
@@ -68,8 +69,8 @@ changed, depends on the permissions of the web user.
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
 - The toolbar buttons **Home**, **Favorite hubs**, **Favorite users**, **Download queue**, **ADL Search**,
-  **Search Spy**, **System log** and **Settings** open their window, or switch to it if it is open already. Click the
-  button again while the window is shown to close it; Settings asks first if it has unsaved changes. The same names in
+  **Search Spy**, **TV schedule**, **System log** and **Settings** open their window, or switch to it if it is open
+  already. Click the button again while the window is shown to close it; Settings asks first if it has unsaved changes. The same names in
   the menus, keyboard shortcuts and the latest message in the status bar only show the window.
 
 ## Away mode
@@ -367,6 +368,7 @@ app of Firefox on the Windows taskbar or a shortcut on the home screen of a phon
 | "Show the Home tab", "Open the system log …"           | tab order, column widths, pane sizes, whether the transfer pane shows |
 | the quick access buttons of the phone menu             | the Queued and Shared boxes and the options of the file list filter   |
 |                                                        | "Ignore TTH searches" of Search Spy                                   |
+|                                                        | the sources and filters of the TV schedule                            |
 
 The [ADL searches](#adl-search) and their two settings belong to the client, so they are the same for all web users.
 
@@ -587,6 +589,34 @@ Searches are only collected while the window is open (it doesn't have to be show
 It holds 500 search strings; when it is full, the one with the fewest searches makes room. It needs the permission
 to search.
 
+## TV schedule
+
+**TV schedule** (toolbar, View menu or a [mobile quick access](#using-the-mouse-and-keyboard) button) lists TV
+episodes, with data from [TVmaze](https://www.tvmaze.com). It needs no client patch and no account.
+
+- **Today**, **Week** (Monday to Sunday) and **Month** (the calendar month). The window opens with today. In Week and
+  Month, past days are closed until you click their header, and the list starts at today.
+- An episode is listed on the day that TVmaze's schedule of the channel has it. **Your time** is the day and time where
+  your browser is, so an American evening show can say the next day. Episodes without a time, as many streaming ones
+  are, come last. The columns **Channel time** and **Air date** can be turned on in the menu of the column titles.
+- **Sources** are **Global streaming** (services that aren't tied to a country, such as Netflix) and the **United
+  States** to begin with. Other countries can be ticked; a country has its channels and its own streaming services.
+- **Filter by name** looks in show names and episode titles. With **Channel**, **Type**, **Genre** and **Language**
+  you tick values and choose to show only those or to hide them. **Reset filters** clears them all.
+- **Double-click** an episode to search the hubs for it, as `Show name S01E02`; shows that are numbered by year are
+  searched by their air date. Its menu has **Search episode**, **Search show**, **Search air date**, **Copy** and
+  **Open on TVmaze**. Names are searched without apostrophes and punctuation. On phones, a tap opens the menu.
+
+Your browser fetches the schedules straight from `api.tvmaze.com`, and only while the window is shown. TVmaze sees the
+IP address of the browser and the address of this web interface, which the browser sends along; no login, cookies or
+referrer go with it.
+
+There is one request for each source and day, at most 18 in ten seconds, so the first look at a month takes half a
+minute or more with the two default sources. The days are kept in the browser and fetched again after an hour (past
+days after a day); **Refresh** fetches the shown ones at once.
+
+TVmaze's data is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Own file list
 
 **Open own file list** asks which share profile to show. Profiles without any files, such as **Share hidden**, are left
@@ -665,10 +695,10 @@ From the start they are:
 - **Queue** and **Transfers** show the download queue and the transfers.
 
 **Settings → View → Mobile quick access** gives each button another function, or none. The choices are the four above
-and **Home**, **Log** (system log), **Favorites**, **Fav users**, **ADL** (ADL Search), **Spy** (Search Spy),
-**Settings**, **My list** (own file list), **Connect** (quick connect), **Refresh** (refresh share) and **Last** (the
-window used before). Choosing a function that another button has lets the two swap places. The settings are the same on
-all your devices.
+and **Home**, **Log** (system log), **Favorites**, **Fav users**, **ADL** (ADL Search), **Spy** (Search Spy), **TV**
+(TV schedule), **Settings**, **My list** (own file list), **Connect** (quick connect), **Refresh** (refresh share) and
+**Last** (the window used before). Choosing a function that another button has lets the two swap places. The settings
+are the same on all your devices.
 
 The button of the window that is shown is marked; close windows with the **×** buttons.
 

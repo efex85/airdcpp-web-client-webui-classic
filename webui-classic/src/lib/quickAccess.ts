@@ -12,6 +12,7 @@ export const QUICK_FUNCTIONS = [
   { id: 'favorite_users', short: 'Fav users', name: 'Favorite users' },
   { id: 'adl', short: 'ADL', name: 'ADL Search' },
   { id: 'spy', short: 'Spy', name: 'Search Spy' },
+  { id: 'tv', short: 'TV', name: 'TV schedule' },
   { id: 'settings', short: 'Settings', name: 'Settings' },
   { id: 'own_list', short: 'My list', name: 'Open own file list' },
   { id: 'quick_connect', short: 'Connect', name: 'Quick connect' },

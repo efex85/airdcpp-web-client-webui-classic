@@ -381,6 +381,7 @@ export type StaticWindow =
   | 'transfers'
   | 'adl'
   | 'spy'
+  | 'tv'
   | 'settings';
 
 export const showWindow = (key: StaticWindow) => {

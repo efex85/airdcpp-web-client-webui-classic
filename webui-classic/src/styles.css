@@ -3940,3 +3940,96 @@ fieldset.adl-sizes {
     display: none;
   }
 }
+
+/* TV schedule */
+
+.tv-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 3px 4px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+}
+
+.tv-ranges,
+.tv-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.tv-ranges button[aria-selected='true'] {
+  background: var(--select);
+  border-color: var(--accent);
+}
+
+.tv-bar input[type='search'] {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.tv-filters button {
+  max-width: 20em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tv-bar button.active {
+  border-color: var(--accent);
+}
+
+.tv-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tv-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.tv-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px 12px;
+  align-content: start;
+}
+
+.tv-count {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.view-buttons.tv-status {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.tv-status button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tv-status a {
+  color: var(--link);
+}
+
+.tv-error {
+  color: var(--red);
+}
+
+.app.mobile .tv-bar input[type='search'] {
+  flex: 1 1 100px;
+}
+
+.app.mobile .tv-filters {
+  flex-basis: 100%;
+}
+

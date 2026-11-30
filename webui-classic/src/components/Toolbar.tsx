@@ -12,6 +12,7 @@ import {
   Search,
   Settings,
   Star,
+  Tv,
   UserStar,
   X,
   Zap,
@@ -145,6 +146,12 @@ export const Toolbar = () => {
         icon={<Radar size={size} className="i-search" />}
         pressed={active === 'spy'}
         onClick={() => toggleWindow('spy')}
+      />
+      <Button
+        title="TV schedule"
+        icon={<Tv size={size} className="i-info" />}
+        pressed={active === 'tv'}
+        onClick={() => toggleWindow('tv')}
       />
       <Button
         title="Show the transfer pane"
