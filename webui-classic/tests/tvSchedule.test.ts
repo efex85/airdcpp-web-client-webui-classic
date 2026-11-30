@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { LIMIT, LIMIT_MS, TvLoader, type LoaderDeps, type LoaderState } from '../src/lib/tvLoader';
-import { buildRows, collapsedGroups } from '../src/lib/table';
 import {
   choiceOptions,
   choiceSummary,
+  allSources,
   collectEpisodes,
   dateSearch,
   dayTitle,
@@ -67,6 +67,13 @@ describe('TVmaze addresses', () => {
     expect(scheduleUrl('web', '2026-11-30')).toBe('https://api.tvmaze.com/schedule/web?date=2026-11-30&country=');
   });
 
+  it('offers global streaming, the US, the UK and the Nordic countries', () => {
+    expect(allSources().sort()).toEqual(['DK', 'FI', 'GB', 'IS', 'NO', 'SE', 'US', 'web']);
+    expect(allSources()[0]).toBe('web');
+    // A country chosen earlier that is no longer offered
+    expect(sanitizeSources(['DE', 'SE'])).toEqual(['SE']);
+  });
+
   it('keeps only known sources', () => {
     expect(sanitizeSources(null)).toEqual(['web', 'US']);
     expect(sanitizeSources(['SE', 'xx', 'SE', 'web', 4])).toEqual(['SE', 'web']);
@@ -75,6 +82,16 @@ describe('TVmaze addresses', () => {
 });
 
 describe('days', () => {
+  it('gives the next calendar month, also into the next year', () => {
+    const next = rangeDates('nextmonth', '2026-11-30');
+    expect([next[0], next.at(-1), next.length]).toEqual(['2026-12-01', '2026-12-31', 31]);
+    expect(rangeDates('nextmonth', '2026-12-31')[0]).toBe('2027-01-01');
+    // January 31 is followed by February, not March
+    expect(rangeDates('nextmonth', '2027-01-31')).toHaveLength(28);
+    expect(rangeDates('nextmonth', '2027-01-31')[0]).toBe('2027-02-01');
+    expect(new Set(rangeDates('nextmonth', '2026-02-15')).size).toBe(31);
+  });
+
   it('gives today, the week from Monday and the calendar month', () => {
     expect(rangeDates('today', '2026-11-30')).toEqual(['2026-11-30']);
     // 30 November 2026 is a Monday
@@ -100,17 +117,6 @@ describe('days', () => {
     expect(dayTitle('2026-11-30', '2026-11-30')).toBe('Monday 30 November (today)');
     expect(dayTitle('2026-12-01', '2026-11-30')).toBe('Tuesday 1 December');
   });
-
-  it('closes past days until they are opened', () => {
-    const groups = ['a', 'b'].map((id) => ({ id, title: id }));
-    const past = (id: string) => id === 'a';
-    expect([...collapsedGroups(groups, new Set(), past)]).toEqual(['a']);
-    expect([...collapsedGroups(groups, new Set(['a', 'b']), past)]).toEqual(['b']);
-    // Lists without such groups behave as before
-    expect([...collapsedGroups(groups, new Set(['b']))]).toEqual(['b']);
-    const rows = buildRows(['a1'], (i) => i, groups, (i) => i[0], collapsedGroups(groups, new Set(), past));
-    expect(rows.map((r) => r.kind)).toEqual(['group']);
-  });
 });
 
 describe('episodes', () => {
@@ -129,6 +135,23 @@ describe('episodes', () => {
   it('skips unusable items and rejects other answers', () => {
     expect(parseSchedule([null, {}, { id: 3 }, networkItem], 'US')).toHaveLength(1);
     expect(() => parseSchedule({ message: 'no' }, 'US')).toThrow('Unexpected');
+  });
+
+  it('leaves out other languages, but not episodes without one', () => {
+    const items = ['English', 'Danish', 'Finnish', 'Icelandic', 'Norwegian', 'Swedish', null, 'Spanish', 'German'].map(
+      (language, id) => ({ ...networkItem, id, show: { ...networkItem.show, language } }),
+    );
+    expect(parseSchedule(items, 'US').map((e) => e.language)).toEqual([
+      'English', 'Danish', 'Finnish', 'Icelandic', 'Norwegian', 'Swedish', '',
+    ]);
+  });
+
+  it('links to IMDb when TVmaze knows the series there', () => {
+    const withImdb = (imdb: unknown) =>
+      parseSchedule([{ ...networkItem, show: { ...networkItem.show, externals: { imdb } } }], 'US')[0].imdbUrl;
+    expect(withImdb('tt38652227')).toBe('https://www.imdb.com/title/tt38652227/');
+    expect([null, '', 'tt12/../x', 'https://example.org', 5].map(withImdb)).toEqual(['', '', '', '', '']);
+    expect(episode().imdbUrl).toBe('');
   });
 
   it('only keeps addresses of TVmaze', () => {
@@ -181,6 +204,23 @@ describe('filters', () => {
   const ids = (search: string, change: object = {}) =>
     filterEpisodes(list, search, { ...none, ...change }).map((e) => e.id);
 
+  it('searches every column that is shown', () => {
+    // Episode number, channel, type, genres, language and your time
+    expect(ids('s01e02')).toEqual([1, 2]);
+    expect(ids('cbs')).toEqual([2]);
+    expect(ids('scripted greys')).toEqual([1]);
+    expect(ids('medical')).toEqual([1]);
+    expect(ids('english abc')).toEqual([1]);
+    expect(ids(localTime(list[0].start).toLowerCase())).toEqual([1, 2]);
+    // Hidden columns are left out unless they are shown
+    expect(ids('20:00')).toEqual(localTime(list[0].start).includes('20:00') ? [1, 2] : []);
+    expect(filterEpisodes(list, '20:00', none, ['airtime']).map((e) => e.id)).toEqual([1, 2]);
+    expect(filterEpisodes(list, 'cbs', none, ['show'])).toEqual([]);
+    // The links aren't searched
+    expect(ids('tvmaze')).toEqual([]);
+    expect(ids('imdb')).toEqual([]);
+  });
+
   it('searches show names and titles', () => {
     expect(ids('')).toEqual([1, 2]);
     expect(ids('greys pil')).toEqual([1]);
@@ -212,6 +252,13 @@ describe('filters', () => {
     expect(choiceSummary('Type', { values: [], exclude: true })).toBe('Type: all');
     expect(choiceSummary('Type', { values: ['News', 'Sports'], exclude: true })).toBe('Type: not News +1');
     expect(choiceSummary('Genre', { values: [''], exclude: false })).toBe('Genre: Not given');
+  });
+
+  it('forgets chosen languages that are no longer offered', () => {
+    expect(sanitizeChoices({ language: { values: ['Spanish', 'Swedish', ''], exclude: false } }).language.values).toEqual([
+      'Swedish',
+      '',
+    ]);
   });
 
   it('ignores damaged stored filters', () => {

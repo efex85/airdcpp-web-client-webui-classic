@@ -12,6 +12,7 @@ import {
   dateSearch,
   dayKey,
   dayTitle,
+  DEFAULT_COLUMNS,
   defaultSearch,
   episodeCode,
   episodeSearch,
@@ -46,14 +47,29 @@ const SEARCHABLE = 12;
 
 const RANGES: [TvRange, string][] = [
   ['today', 'Today'],
-  ['week', 'Week'],
-  ['month', 'Month'],
+  ['week', 'This week'],
+  ['month', 'This month'],
+  ['nextmonth', 'Next month'],
 ];
 
+/** A link in a row, which does nothing to the row itself */
+const link = (url: string, label: string) =>
+  url ? (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onMouseDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}
+    >
+      {label}
+    </a>
+  ) : (
+    ''
+  );
+
 const COLUMNS: Column<TvRow>[] = [
-  { id: 'show', title: 'Show', width: 260, value: (e) => e.show },
-  { id: 'code', title: 'Episode', width: 85, mobile: 'detail', keep: true, value: episodeCode },
-  { id: 'name', title: 'Title', width: 230, mobile: 'detail', value: (e) => e.name },
   {
     id: 'time',
     title: 'Your time',
@@ -63,12 +79,29 @@ const COLUMNS: Column<TvRow>[] = [
     value: (e) => e.start ?? Number.MAX_SAFE_INTEGER,
     render: (e) => localTime(e.start),
   },
+  { id: 'show', title: 'Show', width: 260, value: (e) => e.show },
+  { id: 'code', title: 'Episode', width: 85, mobile: 'detail', keep: true, value: episodeCode },
+  { id: 'name', title: 'Title', width: 230, mobile: 'detail', value: (e) => e.name },
   { id: 'channel', title: 'Channel', width: 140, mobile: 'detail', keep: true, value: (e) => e.channel },
-  { id: 'airtime', title: 'Channel time', width: 90, defaultHidden: true, value: (e) => e.airtime },
-  { id: 'airdate', title: 'Air date', width: 85, defaultHidden: true, value: (e) => e.airdate },
   { id: 'type', title: 'Type', width: 90, value: (e) => e.showType },
   { id: 'genres', title: 'Genres', width: 180, value: (e) => e.genres.join(', ') },
   { id: 'language', title: 'Language', width: 90, value: (e) => e.language },
+  { id: 'airtime', title: 'Channel time', width: 90, defaultHidden: true, value: (e) => e.airtime },
+  { id: 'airdate', title: 'Air date', width: 85, defaultHidden: true, value: (e) => e.airdate },
+  {
+    id: 'tvmaze',
+    title: 'TVmaze',
+    width: 65,
+    value: (e) => (e.url || e.showUrl ? 'TVmaze' : ''),
+    render: (e) => link(e.url || e.showUrl, 'TVmaze'),
+  },
+  {
+    id: 'imdb',
+    title: 'IMDb',
+    width: 55,
+    value: (e) => (e.imdbUrl ? 'IMDb' : ''),
+    render: (e) => link(e.imdbUrl, 'IMDb'),
+  },
 ];
 
 const useShownEpisodes = () => {
@@ -187,6 +220,8 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
   const all = useShownEpisodes();
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  /** The columns that the text filter looks in: those that are shown */
+  const [columns, setColumns] = useState(DEFAULT_COLUMNS);
   const mobile = useIsMobile();
   const canSearch = useAccess()('search');
 
@@ -206,7 +241,7 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
     };
   }, [active, range, sources]);
 
-  const rows = useMemo(() => filterEpisodes(all, search, choices), [all, search, choices]);
+  const rows = useMemo(() => filterEpisodes(all, search, choices, columns), [all, search, choices, columns]);
   const groups = useMemo(
     () =>
       range === 'today' ? undefined : rangeDates(range, today).map((day) => ({ id: day, title: dayTitle(day, today) })),
@@ -214,6 +249,7 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
   );
 
   const find = (pattern: string) => openSearch({ pattern });
+  const open = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
   const menu = (items: TvRow[]): RowMenu => {
     const one = items.length === 1 ? items[0] : null;
@@ -232,11 +268,8 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
         entry('Search air date', one && dateSearch(one)),
         'separator',
         { label: 'Copy', onClick: () => void copyText(items.map(copyLine).join('\n')) },
-        {
-          label: 'Open on TVmaze',
-          disabled: !one?.url,
-          onClick: () => window.open(one!.url, '_blank', 'noopener,noreferrer'),
-        },
+        { label: 'Open on TVmaze', disabled: !(one?.url || one?.showUrl), onClick: () => open(one!.url || one!.showUrl) },
+        { label: 'Open on IMDb', disabled: !one?.imdbUrl, onClick: () => open(one!.imdbUrl) },
       ],
     };
   };
@@ -245,6 +278,9 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
     void showCustomDialog(title, (close) => body(() => close(null)));
 
   const filtered = CHOICE_FIELDS.filter(([field]) => choices[field].values.length).length;
+  // Filtered episodes are shown from the first one on
+  const filtering = !!search.trim() || filtered > 0;
+  const startAtGroup = filtering ? null : range === 'week' || range === 'month' ? today : undefined;
   const sourceSummary = sources.length
     ? `Sources: ${sourceName(sources[0])}${sources.length > 1 ? ` +${sources.length - 1}` : ''}`
     : 'Sources: none';
@@ -270,8 +306,9 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
         </div>
         <input
           type="search"
-          placeholder="Filter by name..."
-          aria-label="Filter by name"
+          placeholder="Filter..."
+          aria-label="Filter"
+          title="Looks in all columns that are shown"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -316,7 +353,7 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
       </div>
       <div className="view-main">
         <DataTable
-          // Each period starts at its top, with the past days closed
+          // Another period is a new list
           key={range}
           id="tv"
           label="TV episodes"
@@ -326,8 +363,10 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
           icon={() => <Tv size={13} className="i-info" />}
           groups={groups}
           groupOf={(e) => e.day}
-          collapsedByDefault={(day) => day < today}
-          startAtGroup={range === 'today' ? undefined : today}
+          startAtGroup={startAtGroup}
+          restartKey={filtering ? JSON.stringify([search, choices]) : ''}
+          nameColumn="show"
+          onColumns={setColumns}
           defaultSort={{ column: 'time', desc: false }}
           onActivate={(e) => canSearch && find(defaultSearch(e))}
           menu={menu}

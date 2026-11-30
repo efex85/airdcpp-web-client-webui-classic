@@ -18,16 +18,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, EllipsisVertical, X } fr
 import { emptySelection, moveCursor, select, selectAll, type Selection } from '../lib/selection';
 import { load, save } from '../lib/storage';
 import { useLocalSettings } from '../store/localSettings';
-import {
-  buildRows,
-  collapsedGroups,
-  scrollToRow,
-  sortItems,
-  visibleRange,
-  type Group,
-  type SortState,
-  type SortValue,
-} from '../lib/table';
+import { buildRows, scrollToRow, sortItems, visibleRange, type Group, type SortState, type SortValue } from '../lib/table';
 import { fontOf, widest } from '../lib/textWidth';
 import { useIsMobile } from '../lib/useIsMobile';
 import { openMenu, type MenuEntry, type MenuPosition } from '../store/ui';
@@ -63,11 +54,18 @@ interface Props<T> {
   rowClass?: (item: T) => string | undefined;
   groups?: Group[];
   groupOf?: (item: T) => string;
-  /** Groups that are closed until the user opens them */
-  collapsedByDefault?: (group: string) => boolean;
-  /** The list is shown from this group on, also while items are added above it, until the user uses the list */
-  startAtGroup?: string;
+  /**
+   * The list is shown from this group on (null: from its top), also while items are added above, until the user
+   * uses the list
+   */
+  startAtGroup?: string | null;
+  /** A change of this value (another filter) shows the list from there again */
+  restartKey?: string;
+  /** The column that names an item, if that isn't the first one: it has the icon and is the title on small screens */
+  nameColumn?: string;
   defaultSort?: SortState;
+  /** Called with the columns that are shown */
+  onColumns?: (columns: string[]) => void;
   menu?: (items: T[]) => RowMenu;
   onActivate?: (item: T) => void;
   onDelete?: (items: T[]) => void;
@@ -120,8 +118,10 @@ export function DataTable<T>({
   rowClass,
   groups,
   groupOf,
-  collapsedByDefault,
   startAtGroup,
+  restartKey,
+  nameColumn,
+  onColumns,
   defaultSort,
   menu,
   onActivate,
@@ -145,8 +145,7 @@ export function DataTable<T>({
 
   const [preferences, setPreferences] = useState(() => load<Preferences>(`table.${id}`, {}));
   const [selection, setSelection] = useState<Selection>(emptySelection);
-  /** Groups that the user has opened or closed */
-  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [selecting, setSelecting] = useState(false);
   const [viewport, setViewport] = useState({ top: 0, height: 400 });
   const scroller = useRef<HTMLDivElement>(null);
@@ -163,9 +162,15 @@ export function DataTable<T>({
       return next;
     });
 
+  const naming = columns.find((c) => c.id === nameColumn) ?? columns[0];
+  // The column with the names can't be hidden
   const visibleColumns = columns.filter(
-    (c, i) => i === 0 || !(preferences.hidden?.[c.id] ?? c.defaultHidden ?? false),
+    (c) => c === naming || !(preferences.hidden?.[c.id] ?? c.defaultHidden ?? false),
   );
+  const shown = visibleColumns.map((c) => c.id).join(' ');
+  useEffect(() => {
+    onColumns?.(shown.split(' '));
+  }, [shown]);
   const fit = !!fitNames && preferences.fit !== false;
   const [fonts, setFonts] = useState({ title: '', detail: '', right: '' });
   /** The list is wider than its window */
@@ -182,7 +187,7 @@ export function DataTable<T>({
         return 0;
       }
 
-      const names = widest(items, (item) => [text(columns[0], item)], fonts.title);
+      const names = widest(items, (item) => [text(naming, item)], fonts.title);
       if (!mobile || !fonts.detail) {
         return Math.min(MAX_FITTED, names);
       }
@@ -211,7 +216,7 @@ export function DataTable<T>({
   // Widths are stored for the normal text size
   const width = (c: Column<T>) => {
     const chosen = Math.round((preferences.widths?.[c.id] ?? c.width) * scale);
-    return c === columns[0] && longest && !mobile ? Math.max(chosen, longest + NAME_EXTRA) : chosen;
+    return c === naming && longest && !mobile ? Math.max(chosen, longest + NAME_EXTRA) : chosen;
   };
   const totalWidth = visibleColumns.reduce((sum, c) => sum + width(c), 0);
 
@@ -227,8 +232,8 @@ export function DataTable<T>({
     [items, sort?.column, sort?.desc],
   );
   const rows = useMemo(
-    () => buildRows(sorted, itemKey, groups, groupOf, collapsedGroups(groups, toggled, collapsedByDefault)),
-    [sorted, groups, toggled],
+    () => buildRows(sorted, itemKey, groups, groupOf, collapsed),
+    [sorted, groups, collapsed],
   );
   const { order, byKey } = useMemo(() => {
     const order: string[] = [];
@@ -299,13 +304,21 @@ export function DataTable<T>({
   }, [scrollKey]);
 
   useLayoutEffect(() => {
-    const index = follow.current.ended ? -1 : rows.findIndex((r) => r.key === `group:${startAtGroup}`);
+    follow.current.ended = false;
+  }, [restartKey]);
+
+  useLayoutEffect(() => {
+    if (startAtGroup === undefined || follow.current.ended) {
+      return;
+    }
+
+    const index = startAtGroup === null ? 0 : rows.findIndex((r) => r.key === `group:${startAtGroup}`);
     if (index !== -1) {
       const el = scroller.current!;
       el.scrollTop = index * rowHeight;
       follow.current.top = el.scrollTop;
     }
-  }, [rows, startAtGroup, rowHeight]);
+  }, [rows, startAtGroup, restartKey, rowHeight]);
 
   /* Menus */
 
@@ -319,7 +332,7 @@ export function DataTable<T>({
   };
 
   const menuTitle = (targets: T[]) =>
-    targets.length === 1 ? String(columns[0].value(targets[0])) : `${targets.length} items`;
+    targets.length === 1 ? String(naming.value(targets[0])) : `${targets.length} items`;
 
   /** Selects the row (unless it already is a part of the selection) and opens its menu */
   const contextAt = (key: string, position: MenuPosition) => {
@@ -466,7 +479,7 @@ export function DataTable<T>({
       const offset = text.length === 1 && selection.cursor !== null ? 1 : 0;
       for (let i = 0; i < order.length; i++) {
         const key = order[(from + offset + i) % order.length];
-        if (String(columns[0].value(byKey.get(key)!)).toLowerCase().startsWith(text)) {
+        if (String(naming.value(byKey.get(key)!)).toLowerCase().startsWith(text)) {
           setSelection(select(selection, order, key));
           reveal(key);
           break;
@@ -498,7 +511,7 @@ export function DataTable<T>({
             'separator' as const,
           ]
         : []),
-      ...columns.slice(1).map((c): MenuEntry => {
+      ...columns.filter((c) => c !== naming).map((c): MenuEntry => {
         const visible = visibleColumns.includes(c);
         return {
           label: c.title,
@@ -516,7 +529,7 @@ export function DataTable<T>({
 
   /** Back to a name column that follows the longest name */
   const showFullNames = () => {
-    const { [columns[0].id]: _, ...widths } = preferences.widths ?? {};
+    const { [naming.id]: _, ...widths } = preferences.widths ?? {};
     update({ fit: undefined, widths });
   };
 
@@ -524,7 +537,7 @@ export function DataTable<T>({
     <span
       className="th-resize"
       onClick={(e) => e.stopPropagation()}
-      onDoubleClick={() => fitNames && column === columns[0] && showFullNames()}
+      onDoubleClick={() => fitNames && column === naming && showFullNames()}
       onPointerDown={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -540,7 +553,7 @@ export function DataTable<T>({
 
           update({
             widths: { ...preferences.widths, [column.id]: Math.max(32, Math.round((event.clientX - origin) / scale)) },
-            ...(column === columns[0] && fitNames ? { fit: false } : {}),
+            ...(column === naming && fitNames ? { fit: false } : {}),
           });
         };
         handle.onlostpointercapture = () => {
@@ -698,12 +711,12 @@ export function DataTable<T>({
                     style={{ height: rowHeight }}
                     aria-expanded={!row.collapsed}
                     onClick={() => {
-                      const next = new Set(toggled);
+                      const next = new Set(collapsed);
                       if (!next.delete(row.group.id)) {
                         next.add(row.group.id);
                       }
 
-                      setToggled(next);
+                      setCollapsed(next);
                     }}
                   >
                     {row.collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
@@ -743,7 +756,7 @@ export function DataTable<T>({
                     <>
                       {icon && <span className="row-icon">{icon(item)}</span>}
                       <span className="row-text">
-                        <span className="row-title">{renderCell(columns[0], item)}</span>
+                        <span className="row-title">{renderCell(naming, item)}</span>
                         <span className="row-detail">
                           {columns
                             .filter((c) => c.mobile === 'detail' && c.value(item) !== '')
@@ -768,7 +781,7 @@ export function DataTable<T>({
                       )}
                     </>
                   ) : (
-                    visibleColumns.map((c, i) => (
+                    visibleColumns.map((c) => (
                       <div
                         key={c.id}
                         role="gridcell"
@@ -776,7 +789,7 @@ export function DataTable<T>({
                         style={{ width: width(c) }}
                         title={typeof c.value(item) === 'string' ? String(c.value(item)) : undefined}
                       >
-                        {i === 0 && icon && <span className="row-icon">{icon(item)}</span>}
+                        {c === naming && icon && <span className="row-icon">{icon(item)}</span>}
                         <span className="cell">{renderCell(c, item)}</span>
                       </div>
                     ))

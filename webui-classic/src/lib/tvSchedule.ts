@@ -3,17 +3,19 @@
 export const TVMAZE_SITE = 'https://www.tvmaze.com';
 const TVMAZE_API = 'https://api.tvmaze.com';
 
-export type TvRange = 'today' | 'week' | 'month';
+export type TvRange = 'today' | 'week' | 'month' | 'nextmonth';
 
 /* Sources: the schedule of a country, or the one of the streaming services that aren't tied to a country */
 
 export const GLOBAL_STREAMING = 'web';
 export const DEFAULT_SOURCES = [GLOBAL_STREAMING, 'US'];
 
-export const COUNTRIES = [
-  'AR', 'AU', 'AT', 'BE', 'BR', 'CA', 'CN', 'CZ', 'DK', 'FI', 'FR', 'DE', 'GR', 'HU', 'IS', 'IN', 'IE', 'IL', 'IT',
-  'JP', 'KR', 'MX', 'NL', 'NZ', 'NO', 'PL', 'PT', 'RU', 'ZA', 'ES', 'SE', 'CH', 'TR', 'UA', 'GB', 'US',
-];
+/** The United States, the United Kingdom and the Nordic countries */
+export const COUNTRIES = ['US', 'GB', 'DK', 'FI', 'IS', 'NO', 'SE'];
+
+/** Episodes in other languages are left out. Those without a language are kept: they may well be in one of these. */
+export const LANGUAGES = ['English', 'Danish', 'Finnish', 'Icelandic', 'Norwegian', 'Swedish'];
+const wantedLanguage = (language: string) => !language || LANGUAGES.includes(language);
 
 export const sourceName = (source: string): string =>
   source === GLOBAL_STREAMING
@@ -55,15 +57,21 @@ export const addDays = (key: string, days: number): string => {
   return dateKey(d);
 };
 
-/** The days of today, of the week from Monday to Sunday, or of the calendar month */
+/** Today, the week from Monday to Sunday, or this or the next calendar month */
 export const rangeDates = (range: TvRange, today: string): string[] => {
   if (range === 'today') {
     return [today];
   }
 
   const d = dayOf(today);
-  const first = range === 'week' ? addDays(today, -((d.getDay() + 6) % 7)) : `${today.slice(0, 8)}01`;
-  const count = range === 'week' ? 7 : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  if (range === 'week') {
+    const monday = addDays(today, -((d.getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  }
+
+  const month = d.getMonth() + (range === 'nextmonth' ? 1 : 0);
+  const first = dateKey(new Date(d.getFullYear(), month, 1, 12));
+  const count = new Date(d.getFullYear(), month + 1, 0).getDate();
   return Array.from({ length: count }, (_, i) => addDays(first, i));
 };
 
@@ -92,6 +100,8 @@ export interface TvEpisode {
   url: string;
   show: string;
   showUrl: string;
+  /** Page of the series on IMDb, '' if TVmaze doesn't know it */
+  imdbUrl: string;
   /** Title of the episode */
   name: string;
   season: number | null;
@@ -115,6 +125,8 @@ const count = (value: unknown): number | null => (typeof value === 'number' ? va
 /** Only addresses of TVmaze are opened */
 const siteUrl = (value: unknown): string => (text(value).startsWith(`${TVMAZE_SITE}/`) ? text(value) : '');
 
+const imdbUrl = (id: unknown): string => (/^tt\d+$/.test(text(id)) ? `https://www.imdb.com/title/${text(id)}/` : '');
+
 export const parseSchedule = (json: unknown, source: string): TvEpisode[] => {
   if (!Array.isArray(json)) {
     throw new Error('Unexpected answer from TVmaze');
@@ -123,7 +135,7 @@ export const parseSchedule = (json: unknown, source: string): TvEpisode[] => {
   return json.flatMap((item: any): TvEpisode[] => {
     // The streaming schedule has the show in another place
     const show = item?.show ?? item?._embedded?.show;
-    if (typeof item?.id !== 'number' || !text(show?.name)) {
+    if (typeof item?.id !== 'number' || !text(show?.name) || !wantedLanguage(text(show.language))) {
       return [];
     }
 
@@ -140,6 +152,7 @@ export const parseSchedule = (json: unknown, source: string): TvEpisode[] => {
         url: siteUrl(item.url),
         show: text(show.name),
         showUrl: siteUrl(show.url),
+        imdbUrl: imdbUrl(show.externals?.imdb),
         name: text(item.name),
         season: count(item.season),
         number: count(item.number),
@@ -222,7 +235,9 @@ export const sanitizeChoices = (value: unknown): Choices => {
       return [
         field,
         {
-          values: Array.isArray(values) ? values.filter((v): v is string => typeof v === 'string') : [],
+          values: Array.isArray(values)
+            ? values.filter((v): v is string => typeof v === 'string' && (field !== 'language' || wantedLanguage(v)))
+            : [],
           exclude: source[field]?.exclude === true,
         },
       ];
@@ -267,14 +282,38 @@ export const choiceSummary = (title: string, { values, exclude }: Choice): strin
   return `${title}: ${exclude ? 'not ' : ''}${choiceText(values[0])}${more}`;
 };
 
-export const filterEpisodes = <T extends TvEpisode>(episodes: T[], search: string, choices: Choices): T[] => {
+/** What the text filter reads in each column */
+const COLUMN_TEXT: Record<string, (e: TvEpisode) => string> = {
+  time: (e) => localTime(e.start),
+  // The name as written and as in file names, so that "greys" finds "Grey's"
+  show: (e) => `${e.show}\n${searchName(e.show)}`,
+  code: episodeCode,
+  name: (e) => e.name,
+  channel: (e) => e.channel,
+  type: (e) => e.showType,
+  genres: (e) => e.genres.join(', '),
+  language: (e) => e.language,
+  airtime: (e) => e.airtime,
+  airdate: (e) => e.airdate,
+};
+
+/** The columns that are shown from the start */
+export const DEFAULT_COLUMNS = ['time', 'show', 'code', 'name', 'channel', 'type', 'genres', 'language'];
+
+/** Every word of the text filter has to be in one of the given columns */
+export const filterEpisodes = <T extends TvEpisode>(
+  episodes: T[],
+  search: string,
+  choices: Choices,
+  columns: string[] = DEFAULT_COLUMNS,
+): T[] => {
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const texts = columns.flatMap((id) => COLUMN_TEXT[id] ?? []);
   const active = CHOICE_FIELDS.map(([field]) => field).filter((field) => choices[field].values.length);
   return episodes.filter((e) => {
-    // The title as written and as in file names, so that "greys" finds "Grey's"
-    const names = `${e.show} ${e.name} ${searchName(e.show)}`.toLowerCase();
+    const row = words.length ? texts.map((text) => text(e)).join('\n').toLowerCase() : '';
     return (
-      words.every((w) => names.includes(w)) &&
+      words.every((w) => row.includes(w)) &&
       active.every((field) => {
         const { values, exclude } = choices[field];
         return valuesOf(e, field).some((v) => values.includes(v)) !== exclude;

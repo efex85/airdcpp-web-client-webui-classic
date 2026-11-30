@@ -38,8 +38,9 @@ A Debian based Docker image of AirDC++ Web Client with:
 - Downloads with a priority of your choice, and downloads of the whole folder that a search result is in.
 - **Favorite users**: a list with their descriptions, automatic slot granting and speed limit override.
 - **Search Spy**: the searches that other users make, as they arrive.
-- **TV schedule**: the TV episodes of today, this week and this month from [TVmaze](https://www.tvmaze.com), with
-  filters and a hub search for an episode. The browser contacts TVmaze while this window is shown.
+- **TV schedule**: the TV episodes of today, this week, this month and next month from
+  [TVmaze](https://www.tvmaze.com), with filters and a hub search for an episode. The browser contacts TVmaze while
+  this window is shown.
 - Your own colors and color sets, tab highlights per event, text sizes, chat font and timestamps.
 - The toolbar refreshes the whole share, the incoming folders or a single shared folder.
 - Chat commands are passed to the client, so extensions that add `/commands` can react to them.

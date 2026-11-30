@@ -4017,7 +4017,8 @@ fieldset.adl-sizes {
   gap: 4px;
 }
 
-.tv-status a {
+.tv-status a,
+.tv-bar ~ .view-main .cell a {
   color: var(--link);
 }
 

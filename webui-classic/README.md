@@ -16,7 +16,7 @@ between devices, the emoticon packs, ADL Search and the favorite users need daem
 | Private messages | including the transport encryption state                                                                                                                           |
 | Search           | type, size and excluded words, hub selection, sources of grouped results, priority, whole folders, view a file, find an NFO                                        |
 | Search Spy       | the searches of other users as they arrive                                                                                                                         |
-| TV schedule      | today's, this week's and this month's TV episodes from TVmaze, with filters                                                                                        |
+| TV schedule      | TV episodes of today, this week, this month and next month from TVmaze, with filters                                                                               |
 | File lists       | folder tree, filter, **Match ADL**, download to favorite folders or any folder, item details, view files, Find NFO, own list per share profile, "Refresh in share" |
 | Viewed files     | text and NFO files (with working links), images, audio and video, one window each                                                                                  |
 | Download queue   | priorities, pause and resume all, files and sources of a bundle, remove a user, rescan or force in share after a failed content check, remove completed            |
@@ -594,18 +594,28 @@ to search.
 **TV schedule** (toolbar, View menu or a [mobile quick access](#using-the-mouse-and-keyboard) button) lists TV
 episodes, with data from [TVmaze](https://www.tvmaze.com). It needs no client patch and no account.
 
-- **Today**, **Week** (Monday to Sunday) and **Month** (the calendar month). The window opens with today. In Week and
-  Month, past days are closed until you click their header, and the list starts at today.
-- An episode is listed on the day that TVmaze's schedule of the channel has it. **Your time** is the day and time where
-  your browser is, so an American evening show can say the next day. Episodes without a time, as many streaming ones
-  are, come last. The columns **Channel time** and **Air date** can be turned on in the menu of the column titles.
-- **Sources** are **Global streaming** (services that aren't tied to a country, such as Netflix) and the **United
-  States** to begin with. Other countries can be ticked; a country has its channels and its own streaming services.
-- **Filter by name** looks in show names and episode titles. With **Channel**, **Type**, **Genre** and **Language**
-  you tick values and choose to show only those or to hide them. **Reset filters** clears them all.
+- **Today**, **This week** (Monday to Sunday), **This month** and **Next month** (calendar months). The window opens
+  with today. The other periods list the episodes under their days; click a day's header to close or open it. This
+  week and This month start at today, with the earlier days above.
+- An episode is listed on the day that TVmaze's schedule of the channel has it. The columns are **Your time** (the day
+  and time where your browser is, so an American evening show can say the next day), **Show**, **Episode**, **Title**,
+  **Channel**, **Type**, **Genres**, **Language**, **TVmaze** and **IMDb**. Episodes without a time, as many streaming
+  ones are, come last. **Channel time** and **Air date** can be turned on in the menu of the column titles.
+- **TVmaze** links to the episode's page there. **IMDb** links to the page of the series, and is empty when TVmaze
+  doesn't know the series' IMDb page.
+- **Sources** are **Global streaming** (services that aren't tied to a country, such as Netflix), the **United
+  States**, the **United Kingdom**, **Denmark**, **Finland**, **Iceland**, **Norway** and **Sweden**. Global streaming
+  and the United States are ticked to begin with. A country has its channels and its own streaming services.
+- Only episodes in English, Danish, Finnish, Icelandic, Norwegian or Swedish are listed, and those that TVmaze gives
+  no language.
+- **Filter** looks in all columns that are shown, apart from the two with links: `s01e01`, `bbc drama` or `tue 02`,
+  for example. Every word has to be found. With **Channel**, **Type**, **Genre** and **Language** you tick values and
+  choose to show only those or to hide them. **Reset filters** clears them all. A filtered list is shown from its
+  first day.
 - **Double-click** an episode to search the hubs for it, as `Show name S01E02`; shows that are numbered by year are
-  searched by their air date. Its menu has **Search episode**, **Search show**, **Search air date**, **Copy** and
-  **Open on TVmaze**. Names are searched without apostrophes and punctuation. On phones, a tap opens the menu.
+  searched by their air date. Its menu has **Search episode**, **Search show**, **Search air date**, **Copy**,
+  **Open on TVmaze** and **Open on IMDb**. Names are searched without apostrophes and punctuation. On phones, a tap
+  opens the menu, which is where the links are.
 
 Your browser fetches the schedules straight from `api.tvmaze.com`, and only while the window is shown. TVmaze sees the
 IP address of the browser and the address of this web interface, which the browser sends along; no login, cookies or

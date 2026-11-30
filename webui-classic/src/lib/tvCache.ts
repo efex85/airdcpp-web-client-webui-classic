@@ -3,9 +3,10 @@ import type { DayCache } from './tvLoader';
 import type { DayData } from './tvSchedule';
 
 const DATABASE = 'airdcpp-classic-tv';
-/** Raised when the stored episodes change: the old ones are then thrown away */
 const VERSION = 1;
 const STORE = 'days';
+/** Raised when the stored episodes change: older ones are then fetched again */
+const FORMAT = 2;
 
 const done = <T>(request: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
@@ -46,11 +47,12 @@ export const openCache = (oldest: string): DayCache => {
   return {
     get: async (key) => {
       const db = await opened();
-      return done<DayData | undefined>(store(db, 'readonly').get(key));
+      const stored = await done<(DayData & { format?: number }) | undefined>(store(db, 'readonly').get(key));
+      return stored?.format === FORMAT ? stored : undefined;
     },
     set: async (key, data) => {
       const db = await opened();
-      await done(store(db, 'readwrite').put(data, key));
+      await done(store(db, 'readwrite').put({ ...data, format: FORMAT }, key));
     },
   };
 };
