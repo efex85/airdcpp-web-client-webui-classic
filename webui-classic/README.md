@@ -589,6 +589,10 @@ to search.
 
 ## Own file list
 
+**Open own file list** asks which share profile to show. Profiles without any files, such as **Share hidden**, are left
+out, and when only one profile has files its list opens right away. With nothing shared at all, the list of the default
+profile opens. To look at a profile in any case, use **Browse files** in **Settings → Sharing → Share profiles**.
+
 **Refresh in share** (menu of a file or folder, or the button next to the path) rescans a shared folder. New files
 appear once the client has hashed them; use **Reload** if the list doesn't show them yet.
 

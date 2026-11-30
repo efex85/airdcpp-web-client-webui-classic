@@ -1,3 +1,4 @@
+import type { ShareProfile } from '../api/settingsTypes';
 import { ApiError } from '../api/socket';
 import type { FilelistSession, HintedUser, HubSession, PrivateChatSession } from '../api/types';
 import { openTab, removeTab, reportError, toast, useApp, windowType, activate, windowId, type SearchTab } from '../store/app';
@@ -8,6 +9,7 @@ import { confirmDiscard, useSettingsNav } from '../store/settingsNav';
 import { favoriteEntries } from './favoriteUsers';
 import { remoteMenu } from './menus';
 import { lastSegment } from '../lib/path';
+import { ownListChoices } from '../lib/shareProfiles';
 
 export const copyText = async (text: string) => {
   try {
@@ -165,9 +167,9 @@ export const openUser = (user: HintedUser) =>
 
 export const openOwnList = async () => {
   try {
-    const profiles = await socket.get<{ id: number; str?: string; name?: string; default?: boolean }[]>('share_profiles');
-    let profile = profiles.find((p) => p.default)?.id ?? profiles[0]?.id;
-    if (profiles.length > 1) {
+    const { shared, first } = ownListChoices(await socket.get<ShareProfile[]>('share_profiles'));
+    let profile = first?.id;
+    if (shared.length > 1) {
       const result = await showDialog({
         title: 'Open own file list',
         fields: [
@@ -176,7 +178,7 @@ export const openOwnList = async () => {
             label: 'Share profile',
             type: 'select',
             value: profile,
-            options: profiles.map((p) => ({ value: p.id, label: p.str ?? p.name ?? String(p.id) })),
+            options: shared.map((p) => ({ value: p.id, label: p.str })),
           },
         ],
         confirmLabel: 'Open',
