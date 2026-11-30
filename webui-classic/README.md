@@ -335,7 +335,7 @@ of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
 | colors, app icon, tab highlights and emoji             | notifications and the other browser settings                          |
 | keyboard shortcuts and thumb buttons                   | places and sizes of the Home widgets                                  |
 | "Show the Home tab", "Open the system log …"           | tab order, column widths, pane sizes, whether the transfer pane shows |
-|                                                        | the Queued and Shared boxes and the options of the file list filter   |
+| the quick access buttons of the phone menu             | the Queued and Shared boxes and the options of the file list filter   |
 
 The [ADL searches](#adl-search) and their two settings belong to the client, so they are the same for all web users.
 
@@ -343,12 +343,25 @@ Synced data is stored by the client in `WebUserData.json` in its configuration d
 If two devices change the same note before seeing each other's text, both versions are kept in the note. With a
 client without the patch, everything is stored in the browser and the pages say so.
 
+## Transfers
+
+Running downloads are listed first, running uploads second and everything else below them, in the transfer pane and
+in the Transfers window. Sorting by a column orders the rows within these three parts. A transfer that has completed
+a part keeps its place for 3 seconds, as the next part usually follows right away.
+
 ## Chat commands
 
 `/me <message>`, `/clear` and `/help` are handled by the web UI. Every command, including `/me`, is also passed to
 the client, so that extensions can react to it (for example the commands of `airdcpp-user-commands`). The client
 doesn't send command text to the hub or to the other user. As in the official web UI, a command that nothing
 handles does nothing.
+
+Only text that starts with `/` is held back. Text that starts with any other symbol, such as `!`, `+` or `§`, is sent
+to the hub as a chat message, which is how hub commands work. `$` and `|` have a special meaning in the protocol of
+NMDC hubs, so they are sent to those as `&#36;` and `&#124;`. NMDC hubs also have no common character set: the one
+under **Settings → Profile → Miscellaneous** (CP1252 unless changed) must suit the hub. With UTF-8, a hub that expects
+a Windows character set doesn't understand characters such as `§`. A hub may answer a command in its chat or in a
+private message, which opens a tab without switching to it.
 
 ## Refreshing the share
 
@@ -491,6 +504,9 @@ may not browse the files of the server type the folder instead.
 
 ## Users and bots
 
+Below the last user of a hub's user list is half a row of space, so that a scroll bar that lies on top of the list
+(as in Firefox on Windows 11) doesn't cover that user.
+
 Double-clicking a user in a user list (or pressing Enter on one) opens the user's file list. For a **bot** it opens a
 private chat instead, as bots normally share nothing; **Get file list** stays in its menu. The entry in bold is what a
 double click does. On a phone, tapping a user opens this menu. A user counts as a bot when the hub says so.
@@ -564,12 +580,18 @@ If your mouse software gives the buttons another job, the browser never hears of
 On a phone the layout changes to one window at a time. The menu button opens the window list and menus,
 **⋮** opens the menu of a row and a long press starts selecting several rows.
 
-At the bottom of that menu are four buttons that stay in place while the list of windows scrolls:
+At the bottom of that menu are up to four quick access buttons that stay in place while the list of windows scrolls.
+From the start they are:
 
 - **Away** turns away mode on and off; the menu stays open. The button is marked while you are away, with a **z** when
   the client turned it on by itself (see [Away mode](#away-mode)).
 - **Search** opens a search window. If one that you haven't searched with is already open, it is shown instead.
 - **Queue** and **Transfers** show the download queue and the transfers.
+
+**Settings → View → Mobile quick access** gives each button another function, or none. The choices are the four above and
+**Home**, **Log** (system log), **Favorites**, **ADL** (ADL Search), **Settings**, **My list** (own file list),
+**Connect** (quick connect), **Refresh** (refresh share) and **Last** (the window used before). Choosing a function
+that another button has lets the two swap places. The settings are the same on all your devices.
 
 The button of the window that is shown is marked; close windows with the **×** buttons.
 

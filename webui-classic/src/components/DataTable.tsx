@@ -72,6 +72,8 @@ interface Props<T> {
   fixedOrder?: boolean;
   /** Keeps items of a lower rank first regardless of the sort order (folders before files) */
   rank?: (item: T) => number;
+  /** Half a row of space below the last one, so that a scroll bar that lies on top of the list can't cover it */
+  spaceBelow?: boolean;
   empty?: ReactNode;
 }
 
@@ -116,6 +118,7 @@ export function DataTable<T>({
   mobileTap,
   rank,
   fixedOrder,
+  spaceBelow,
   empty,
 }: Props<T>) {
   const mobile = useIsMobile();
@@ -123,6 +126,7 @@ export function DataTable<T>({
   const scale = useLocalSettings((s) => s.ui_text_size) / 100;
   const rowHeight = Math.round((mobile ? MOBILE_ROW_HEIGHT : ROW_HEIGHT) * scale);
   const headerHeight = mobile ? 0 : HEADER_HEIGHT * scale;
+  const endSpace = spaceBelow ? Math.round(rowHeight / 2) : 0;
 
   const [preferences, setPreferences] = useState(() => load<Preferences>(`table.${id}`, {}));
   const [selection, setSelection] = useState<Selection>(emptySelection);
@@ -374,7 +378,9 @@ export function DataTable<T>({
     const index = rows.findIndex((r) => r.key === key);
     const el = scroller.current;
     if (el && index !== -1) {
-      el.scrollTop = scrollToRow(index, el.scrollTop, el.clientHeight - headerHeight, rowHeight);
+      const top = scrollToRow(index, el.scrollTop, el.clientHeight - headerHeight, rowHeight);
+      // Going to the last row also shows the space below it
+      el.scrollTop = index === rows.length - 1 && top !== el.scrollTop ? top + endSpace : top;
     }
   };
 
@@ -637,7 +643,7 @@ export function DataTable<T>({
           className="table-body"
           style={
             {
-              height: rows.length * rowHeight,
+              height: rows.length && rows.length * rowHeight + endSpace,
               minWidth: mobile ? undefined : totalWidth,
               '--name-width': mobile && longest ? `${longest}px` : undefined,
               '--end-width': endWidth ? `${endWidth}px` : undefined,

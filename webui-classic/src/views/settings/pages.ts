@@ -22,6 +22,7 @@ import { EmojiPage } from './pages/emoji';
 import { AppIconPage } from './pages/icon';
 import { CatalogPage, ExtensionEnginesPage, ExtensionOptionsPage, ExtensionsPage } from './pages/extensions';
 import { ColorsPage, StartupPage, TextPage } from './pages/personal';
+import { QuickAccessPage } from './pages/quick';
 import { ShortcutsPage } from './pages/shortcuts';
 import { TabsPage } from './pages/tabs';
 import { AwayPage, IgnoredUsersPage, MiscPage, UserPage } from './pages/profile';
@@ -135,6 +136,7 @@ export const PAGE_GROUPS: PageGroup[] = [
       ['text', 'Text and chat', TextPage, null],
       ['emoji', 'Emoji', EmojiPage, null],
       ['shortcuts', 'Shortcuts', ShortcutsPage, null],
+      ['quick-access', 'Mobile quick access', QuickAccessPage, null],
       ['notifications', 'Notifications', NotificationsPage, null],
       ['histories', 'Histories', HistoriesPage],
       ['events', 'Events', EventsPage],

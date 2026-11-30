@@ -108,6 +108,7 @@ export const UserList = ({ hubId, users }: { hubId: number; users: OnlineUser[] 
         menu={menu}
         onActivate={(u) => !u.flags.includes('self') && void openUser(toHinted(u))}
         mobileTap="menu"
+        spaceBelow
         empty={users.length ? 'No matching users' : 'No users'}
       />
       <div className="user-filter">

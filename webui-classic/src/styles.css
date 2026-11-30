@@ -3306,7 +3306,8 @@ textarea.notes {
 
   .drawer-quick {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     flex: none;
     gap: 6px;
     padding: 8px;
@@ -3615,7 +3616,7 @@ textarea.notes {
   }
 
   .app .drawer-quick {
-    grid-template-columns: repeat(4, auto);
+    grid-auto-columns: auto;
     gap: 4px;
     padding-block: 4px max(4px, env(safe-area-inset-bottom));
   }
