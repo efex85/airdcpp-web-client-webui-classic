@@ -1,7 +1,7 @@
-// The icon of the web interface
+// The name and the icon of the web interface
 import { Trash2, Upload } from 'lucide-react';
-import { useRef, useState } from 'react';
-import type { IconChoice } from '../../../lib/appIcon';
+import { useId, useRef, useState } from 'react';
+import { appName, DEFAULT_APP_NAME, MAX_APP_NAME, type IconChoice } from '../../../lib/appIcon';
 import { readIcon } from '../../../lib/readIcon';
 import { withSearch } from '../../../lib/settingsSearch';
 import { iconPicture } from '../../../store/appIcon';
@@ -17,7 +17,8 @@ const CHOICES: [IconChoice, string][] = [
 
 const AppIcon = () => {
   const form = useDocForm(appIconDoc);
-  const { choice, image } = form.value;
+  const { choice, image, name } = form.value;
+  const nameId = useId();
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -43,6 +44,26 @@ const AppIcon = () => {
   return (
     <Page form={form}>
       <SyncNote doc={appIconDoc} />
+      <div className="field" data-key="app_name">
+        <label htmlFor={nameId}>App name</label>
+        <input
+          id={nameId}
+          type="text"
+          value={name}
+          maxLength={MAX_APP_NAME}
+          placeholder={DEFAULT_APP_NAME}
+          onChange={(e) => {
+            const entered = e.target.value;
+            form.update((value) => ({ ...value, name: entered }));
+          }}
+          // An empty field means the standard name
+          onBlur={() => form.update((value) => ({ ...value, name: appName(value.name) }))}
+        />
+        <div className="field-help">
+          Shown on the browser tab and suggested when you add the web interface as an app. If you use more than one of
+          these web interfaces, give each its own name.
+        </div>
+      </div>
       <fieldset className="field" data-key="app_icon">
         <legend>Icon</legend>
         <div className="icon-choices">
@@ -72,7 +93,7 @@ const AppIcon = () => {
           <img className="icon-medium" src={shown} alt="" />
           <span className="icon-tab">
             <img src={shown} alt="" />
-            AirDC++ Classic
+            <span>{appName(name)}</span>
           </span>
         </div>
         <div className="settings-actions">
@@ -96,7 +117,11 @@ const AppIcon = () => {
             disabled={!image || reading}
             onClick={() => {
               setError('');
-              form.update((value) => ({ choice: value.choice === 'own' ? 'default' : value.choice, image: '' }));
+              form.update((value) => ({
+                ...value,
+                choice: value.choice === 'own' ? 'default' : value.choice,
+                image: '',
+              }));
             }}
           >
             <Trash2 size={12} /> Remove your picture
@@ -115,15 +140,21 @@ const AppIcon = () => {
       </Note>
       <Note>
         An app made from this page, such as a web app of Firefox on the Windows taskbar or a shortcut on the home screen
-        of a phone, keeps the icon that it was made with. To change it, remove the app and add it again.
+        of a phone, keeps the name and icon that it was made with. To change them, remove the app and add it again.
       </Note>
     </Page>
   );
 };
 
 export const AppIconPage = withSearch(AppIcon, {
-  words: 'favicon logo picture image',
+  words: 'favicon logo picture image title',
   items: [
+    {
+      title: 'App name',
+      help: 'What the web interface calls itself on browser tabs and as an app',
+      words: 'title rename web app taskbar two instances',
+      selector: '[data-key="app_name"]',
+    },
     {
       title: 'Icon',
       help: 'Choose the icon, or upload a picture of your own',

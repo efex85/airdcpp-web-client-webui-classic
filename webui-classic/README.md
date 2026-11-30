@@ -36,9 +36,9 @@ changed, depends on the permissions of the web user.
   window with unsaved changes asks first. This is the same on every page with settings, also on those under
   **View**. Lists (folders, profiles, users and so on) are changed right away through their dialogs, and buttons
   such as "Detect now" or "Pause" act at once.
-- **Home and startup**, **Colors**, **App icon**, **Tab highlights**, **Emoji** and **Shortcuts** are synced between your
-  devices. If one of these pages is changed on another device while you edit it, the change appears on your page; where both changed
-  the same thing, yours stays and is what **Save changes** stores.
+- **Home and startup**, **App appearance**, **Colors**, **Tab highlights**, **Emoji** and **Shortcuts** are synced
+  between your devices. If one of these pages is changed on another device while you edit it, the change appears on
+  your page; where both changed the same thing, yours stays and is what **Save changes** stores.
 - **Search settings**, the box at the top, finds pages and settings by name. Every word has to match, in the name
   of the setting, its explanation or the name of its page. Click a result to open the page; the setting is scrolled
   into view and marked for a moment. Enter opens the first result and Esc clears the box. Only pages that you are
@@ -297,33 +297,44 @@ The button writes the text code where there is one, so that others can read it i
 written as the character itself. On NMDC hubs such characters get lost unless the hub's character set is UTF-8
 (by default it is CP1252); ADC hubs transfer them.
 
-## App icon
+## App appearance
 
-**Settings → View → App icon** chooses the icon of the web UI: **AirDC++** (the coloured one, which is used until you
-choose another), **AirDC++ dark**, or **Your own picture** after **Upload a picture…**. Check the preview and press
-**Save changes**. Your picture is kept while another icon is chosen, until you press **Remove your picture**.
+**Settings → View → App appearance** sets the name and the icon of the web UI. Check the preview and press
+**Save changes**.
 
-- The icon is shown on the browser tab and with the notifications of the browser, also on the login page of a browser
-  that you have used before.
-- It is the same on all your devices. Other web users have their own.
+**App name** is what the web UI calls itself on the browser tab and what browsers suggest when you add it as an app.
+It is **AirDC++ Classic** until you enter another, of up to 40 characters; an empty field means the standard name. The
+login page and the About page keep saying AirDC++ Classic.
+
+The icon is **AirDC++** (the coloured one, which is used until you choose another), **AirDC++ dark**, or **Your own
+picture** after **Upload a picture…**. Your picture is kept while another icon is chosen, until you press **Remove your
+picture**.
+
+- The icon is shown on the browser tab and with the notifications of the browser. In a browser that you have used
+  before, the login page has your icon and your name on the tab as well.
+- Name and icon are the same on all your devices. Other web users have their own.
 - Pictures that the browser can show work, such as PNG, JPG, SVG, GIF, WebP and ICO, up to 10 MB. A square one looks
   best; others get see-through borders. It is stored as a PNG of at most 192 × 192 pixels, and an animated picture
   becomes a still one.
 
 ### As an app with its own window
 
-The page describes itself to the browser with a *web app manifest* that names the web UI and the chosen icon, and offers
-the icon for the home screen of Apple devices. Browsers use these when you add the web UI as an app, such as a web app
-of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
+The page describes itself to the browser with a *web app manifest* that states the chosen name and icon, and offers
+both for the home screen of Apple devices as well. Browsers use these when you add the web UI as an app, such as a web
+app of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
 
-- Add the app after you have logged in and saved your choice.
-- An app keeps the icon that it was made with. To change it, remove the app and add it again. In Firefox, click the
-  web app button in the address bar of the app's only window: this moves the page back into Firefox and removes the app.
-  Reload the page there, and add it to the taskbar again. This also applies to an app that was made with an earlier
-  version of this web UI or with the official one.
+- Add the app after you have logged in and saved your choices.
+- An app keeps the name and icon that it was made with. To change them, remove the app and add it again. In Firefox,
+  click the web app button in the address bar of the app's only window: this moves the page back into Firefox and
+  removes the app. Reload the page there, and add it to the taskbar again. This also applies to an app that was made
+  with an earlier version of this web UI or with the official one.
 - Firefox keeps its web apps, with their icons, in a list of its own. Clearing the browsing data doesn't remove them,
   and removing one only in Windows may leave it in the list; adding the page again then brings back the old icon. All
   web apps of one host name count as the same one, whatever their port.
+- **More than one of these web UIs** (such as two containers): give each its own **App name**, differing by more than
+  capital letters. Firefox on Windows (not the one from the Microsoft Store) names the shortcut of a web app after the
+  app, so two apps with one name share a shortcut, and with it can come the wrong icon. If you already added both:
+  remove both apps first, then set the names, reload the pages and add them again.
 - How the browsers use the manifest differs. It was checked with Chromium; for Firefox it follows the published source
   of Firefox.
 
@@ -332,7 +343,7 @@ of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
 | Same on all devices of a web user                      | Stored in each browser                                                |
 |--------------------------------------------------------|-----------------------------------------------------------------------|
 | Home widgets, their order on phones, feeds and notes   | text sizes, chat font, timestamps                                     |
-| colors, app icon, tab highlights and emoji             | notifications and the other browser settings                          |
+| colors, app name and icon, tab highlights and emoji    | notifications and the other browser settings                          |
 | keyboard shortcuts and thumb buttons                   | places and sizes of the Home widgets                                  |
 | "Show the Home tab", "Open the system log …"           | tab order, column widths, pane sizes, whether the transfer pane shows |
 | the quick access buttons of the phone menu             | the Queued and Shared boxes and the options of the file list filter   |

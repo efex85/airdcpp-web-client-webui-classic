@@ -130,8 +130,8 @@ export const PAGE_GROUPS: PageGroup[] = [
     'View',
     [
       ['startup', 'Home and startup', StartupPage, null],
+      ['icon', 'App appearance', AppIconPage, null],
       ['colors', 'Colors', ColorsPage, null],
-      ['icon', 'App icon', AppIconPage, null],
       ['tabs', 'Tab highlights', TabsPage, null],
       ['text', 'Text and chat', TextPage, null],
       ['emoji', 'Emoji', EmojiPage, null],

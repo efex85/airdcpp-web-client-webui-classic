@@ -2193,6 +2193,8 @@ fieldset.field {
   display: flex;
   align-items: center;
   gap: 6px;
+  /* A long name is cut off, as on a real tab */
+  max-width: min(240px, 100%);
   padding: 5px 10px;
   background: var(--chrome);
   border: 1px solid var(--border-strong);
@@ -2200,8 +2202,15 @@ fieldset.field {
 }
 
 .icon-tab img {
+  flex: none;
   width: 16px;
   height: 16px;
+}
+
+.icon-tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings-buttons {

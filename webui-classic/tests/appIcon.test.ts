@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  appName,
+  DEFAULT_APP_NAME,
   fitSquare,
   ICON_SIZE,
   iconSide,
   isIcon,
+  MAX_APP_NAME,
   MAX_ICON_LENGTH,
   pngSize,
   sanitizeAppIcon,
@@ -12,22 +15,23 @@ import {
 
 const png = 'data:image/png;base64,iVBORw0KGgo=';
 
-const standard = { choice: 'default', image: '' };
+const name = DEFAULT_APP_NAME;
+const standard = { choice: 'default', image: '', name };
 
 describe('the stored icon', () => {
   it('is a PNG data address', () => {
     expect(isIcon(png)).toBe(true);
-    expect(sanitizeAppIcon({ choice: 'own', image: png })).toEqual({ choice: 'own', image: png });
+    expect(sanitizeAppIcon({ choice: 'own', image: png })).toEqual({ choice: 'own', image: png, name });
   });
 
   it('keeps the picture while another icon is chosen', () => {
-    expect(sanitizeAppIcon({ choice: 'default', image: png })).toEqual({ choice: 'default', image: png });
-    expect(sanitizeAppIcon({ choice: 'dark', image: png })).toEqual({ choice: 'dark', image: png });
-    expect(sanitizeAppIcon({ choice: 'dark', image: '' })).toEqual({ choice: 'dark', image: '' });
+    expect(sanitizeAppIcon({ choice: 'default', image: png })).toEqual({ choice: 'default', image: png, name });
+    expect(sanitizeAppIcon({ choice: 'dark', image: png })).toEqual({ choice: 'dark', image: png, name });
+    expect(sanitizeAppIcon({ choice: 'dark', image: '' })).toEqual({ choice: 'dark', image: '', name });
   });
 
   it('of an earlier version, with only a picture, is that picture', () => {
-    expect(sanitizeAppIcon({ image: png })).toEqual({ choice: 'own', image: png });
+    expect(sanitizeAppIcon({ image: png })).toEqual({ choice: 'own', image: png, name });
     expect(sanitizeAppIcon({ image: '' })).toEqual(standard);
   });
 
@@ -59,6 +63,36 @@ describe('the stored icon', () => {
     const longest = `data:image/png;base64,${'A'.repeat(MAX_ICON_LENGTH - 22)}`;
     expect(isIcon(longest)).toBe(true);
     expect(JSON.stringify({ choice: 'default', image: longest }).length).toBeLessThan(256 * 1024);
+  });
+});
+
+describe('the app name', () => {
+  it('is the standard one until another is entered', () => {
+    expect(DEFAULT_APP_NAME).toBe('AirDC++ Classic');
+    for (const value of [undefined, null, 42, {}, '', '   ', '\n\t']) {
+      expect(appName(value)).toBe(DEFAULT_APP_NAME);
+      expect(sanitizeAppIcon({ choice: 'dark', name: value }).name).toBe(DEFAULT_APP_NAME);
+    }
+  });
+
+  it('is kept with the icon', () => {
+    expect(sanitizeAppIcon({ choice: 'dark', image: '', name: 'AirDC++ Admin' })).toEqual({
+      choice: 'dark',
+      image: '',
+      name: 'AirDC++ Admin',
+    });
+  });
+
+  it('has no outer spaces or control characters', () => {
+    expect(appName('  Home  ')).toBe('Home');
+    expect(appName('Home\r\n\u0000server')).toBe('Home server');
+    expect(appName('Räksmörgås 🚀')).toBe('Räksmörgås 🚀');
+  });
+
+  it('is cut to its longest length between characters', () => {
+    expect(appName('a'.repeat(100))).toBe('a'.repeat(MAX_APP_NAME));
+    expect(appName(`${'a'.repeat(MAX_APP_NAME - 1)} b`)).toBe('a'.repeat(MAX_APP_NAME - 1));
+    expect(appName(`${'a'.repeat(MAX_APP_NAME - 1)}🚀🚀`)).toBe(`${'a'.repeat(MAX_APP_NAME - 1)}🚀`);
   });
 });
 
@@ -105,6 +139,12 @@ describe('the web app manifest', () => {
       scope: start,
       icons: [{ src: `${start}assets/default.png`, sizes: '225x225', type: 'image/png' }],
     });
+  });
+
+  it('has the chosen name', () => {
+    const manifest = read(webManifest('http://a/', { src: png, width: 1, height: 1 }, 'Admin & "co" #1'));
+    expect(manifest.name).toBe('Admin & "co" #1');
+    expect(manifest.short_name).toBe('Admin & "co" #1');
   });
 
   it('states no size that it does not know', () => {
