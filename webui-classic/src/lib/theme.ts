@@ -40,7 +40,6 @@ export const COLOR_DEFINITIONS: ColorDefinition[] = [
   color('Nicknames', 'nick_favorite', 'Favorite users', '--nick-favorite', {
     optional: 'No color of their own',
     bold: false,
-    help: 'Users that are favorites in the configuration of the client; this interface can’t add them',
   }),
   color('Nicknames', 'nick_ignored', 'Ignored users', '--nick-ignored', { optional: 'No color of their own', bold: false }),
 

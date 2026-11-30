@@ -9,28 +9,20 @@ import { Progress } from '../components/Progress';
 import { Splitter } from '../components/Splitter';
 import { useAccess } from '../lib/access';
 import { formatDate, formatDuration, formatSize, formatSpeed, percent } from '../lib/format';
+import { PRIORITIES } from '../lib/priority';
 import { useIsMobile } from '../lib/useIsMobile';
 import { reportError, toast, useApp } from '../store/app';
 import { LiveList, useLiveList } from '../store/live';
 import { bundles, socket } from '../store/session';
 import { confirm, showDialog, type MenuEntry } from '../store/ui';
 
-const PRIORITIES: [number, string][] = [
-  [-1, 'Auto'],
-  [6, 'Highest'],
-  [5, 'High'],
-  [4, 'Normal'],
-  [3, 'Low'],
-  [2, 'Lowest'],
-  [1, 'Paused'],
-  [0, 'Paused (forced)'],
-];
+const QUEUE_PRIORITIES: [number, string][] = [[-1, 'Auto'], ...PRIORITIES];
 
 const priorityMenu = (items: QueueBundle[], kind: 'bundles' | 'files'): MenuEntry => {
   const single = items.length === 1 ? items[0] : null;
   return {
     label: 'Priority',
-    children: PRIORITIES.map(([id, label]) => ({
+    children: QUEUE_PRIORITIES.map(([id, label]) => ({
       label,
       checked: !!single && (id === -1 ? single.priority?.auto : !single.priority?.auto && single.priority?.id === id),
       onClick: () =>

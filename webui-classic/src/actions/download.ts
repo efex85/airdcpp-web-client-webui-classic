@@ -1,23 +1,36 @@
-import type { HintedUser } from '../api/types';
+import type { HintedUser, UserSearchResult } from '../api/types';
 import { reportError, toast } from '../store/app';
 import { socket } from '../store/session';
 import { browsePath } from '../components/FileBrowser';
 import { hasAccess } from '../lib/access';
+import { PRIORITIES } from '../lib/priority';
+import { DEFAULT_MAX_SOURCES, pickSources, resultFolder, resultFolderName } from '../lib/searchSources';
 import { load, save } from '../lib/storage';
 import { showDialog, type MenuEntry } from '../store/ui';
 
 export interface DownloadTarget {
   /** Daemon-side directory; the default download directory is used when omitted */
   directory?: string;
+  /** Queue priority; the client decides when omitted */
+  priority?: number;
+}
+
+/** The parts of a download request that depend on the chosen menu entry */
+export interface DownloadParams {
+  target_directory?: string;
+  priority?: number;
 }
 
 export interface Downloadable {
   name: string;
-  run: (target: { target_directory?: string }) => Promise<unknown>;
+  run: (params: DownloadParams) => Promise<unknown>;
 }
 
 export const downloadAll = async (items: Downloadable[], target: DownloadTarget = {}) => {
-  const body = target.directory ? { target_directory: target.directory } : {};
+  const body: DownloadParams = {
+    ...(target.directory ? { target_directory: target.directory } : {}),
+    ...(target.priority !== undefined ? { priority: target.priority } : {}),
+  };
   let failed = 0;
   let lastError: unknown;
   for (const item of items) {
@@ -64,6 +77,50 @@ export const directoryDownload = (user: HintedUser, listPath: string, name: stri
       target_name: name,
     }),
 });
+
+/** How many users the client downloads a search result from at most */
+const maxSources = async (): Promise<number> => {
+  if (!hasAccess('settings_view')) {
+    return DEFAULT_MAX_SOURCES;
+  }
+
+  return socket
+    .post<{ max_sources_match_queue?: number }>('settings/get', { keys: ['max_sources_match_queue'] })
+    .then((values) => values.max_sources_match_queue || DEFAULT_MAX_SOURCES, () => DEFAULT_MAX_SOURCES);
+};
+
+/**
+ * The whole folder that a search result is in, from each of the users that have the result.
+ * `sources` returns the results of those users; their folders are saved under the same name.
+ */
+export const wholeFolderDownload = (
+  result: { name: string; path: string; type?: { id: string } },
+  sources: () => Promise<UserSearchResult[]>,
+): Downloadable => {
+  const name = resultFolderName(result);
+  return {
+    name: name || result.name,
+    run: async (params) => {
+      if (!name) {
+        throw new Error('The file is not inside a folder');
+      }
+
+      const all = await sources();
+      const picked = pickSources(all, await maxSources()).filter((s) => resultFolder(s) !== '/');
+      if (!picked.length) {
+        throw new Error('No user has this folder anymore');
+      }
+
+      const added = await Promise.allSettled(
+        picked.map((s) => directoryDownload(s.user, resultFolder(s), name).run(params)),
+      );
+      // One working source is enough
+      if (added.every((a) => a.status === 'rejected')) {
+        throw (added[0] as PromiseRejectedResult).reason;
+      }
+    },
+  };
+};
 
 /** Typed in by users who may not browse the files of the server */
 const typeDirectory = async (suggestions: string[]) => {
@@ -132,10 +189,8 @@ export const loadFavoriteDirectories = () =>
     () => undefined, // Not allowed for this user
   );
 
-/** "Download" and "Download to" entries, with the favorite folders of the daemon */
-export const downloadMenu = (items: Downloadable[]): MenuEntry[] => {
-  void loadFavoriteDirectories(); // For the next time
-
+/** The folders to choose from in a "… to" menu */
+const directoryEntries = (items: Downloadable[]): MenuEntry[] => {
   const custom: MenuEntry = {
     label: 'Browse…',
     onClick: () =>
@@ -151,17 +206,40 @@ export const downloadMenu = (items: Downloadable[]): MenuEntry[] => {
     children: group.paths.map((path) => ({ label: path, onClick: () => void downloadAll(items, { directory: path }) })),
   }));
 
-  return [
+  return favorites.length ? [...favorites, 'separator', custom] : [custom];
+};
+
+/**
+ * "Download", "Download to" (with the favorite folders of the daemon) and "Download with priority" entries.
+ * `folders` adds entries for downloading the whole folders that the items are in.
+ */
+export const downloadMenu = (items: Downloadable[], folders: Downloadable[] = []): MenuEntry[] => {
+  void loadFavoriteDirectories(); // For the next time
+
+  const entries: MenuEntry[] = [
     {
       label: items.length > 1 ? `Download (${items.length} items)` : 'Download',
       bold: true,
       disabled: !items.length,
       onClick: () => void downloadAll(items),
     },
+    { label: 'Download to', disabled: !items.length, children: directoryEntries(items) },
     {
-      label: 'Download to',
+      label: 'Download with priority',
       disabled: !items.length,
-      children: favorites.length ? [...favorites, 'separator', custom] : [custom],
+      children: PRIORITIES.map(([priority, label]) => ({
+        label,
+        onClick: () => void downloadAll(items, { priority }),
+      })),
     },
   ];
+
+  if (folders.length) {
+    entries.push(
+      { label: 'Download whole folder', onClick: () => void downloadAll(folders) },
+      { label: 'Download whole folder to', children: directoryEntries(folders) },
+    );
+  }
+
+  return entries;
 };

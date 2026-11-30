@@ -112,9 +112,11 @@ export const viewMenu = (): MenuEntry[] => [
     : []),
   { label: 'System log', keys: activeKeys('syslog'), onClick: () => showWindow('syslog') },
   { label: 'Favorite hubs', keys: activeKeys('favorites'), onClick: () => showWindow('favorites') },
+  { label: 'Favorite users', onClick: () => showWindow('favorite_users') },
   { label: 'Download queue', keys: activeKeys('queue'), onClick: () => showWindow('queue') },
   { label: 'Transfers', keys: activeKeys('transfers'), onClick: () => showWindow('transfers') },
   { label: 'ADL Search', keys: activeKeys('adl'), onClick: () => showWindow('adl') },
+  { label: 'Search Spy', onClick: () => showWindow('spy') },
   { label: 'New search', keys: activeKeys('search'), onClick: () => openSearch() },
   'separator',
   {

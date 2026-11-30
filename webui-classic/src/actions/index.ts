@@ -1,3 +1,4 @@
+import type { ShareProfile } from '../api/settingsTypes';
 import { ApiError } from '../api/socket';
 import type { FilelistSession, HintedUser, HubSession, PrivateChatSession } from '../api/types';
 import { openTab, removeTab, reportError, toast, useApp, windowType, activate, windowId, type SearchTab } from '../store/app';
@@ -5,8 +6,10 @@ import { releaseHubUsers, socket } from '../store/session';
 import { confirm, showDialog, type MenuEntry } from '../store/ui';
 import { closeSearch, getSearch } from '../store/search';
 import { confirmDiscard, useSettingsNav } from '../store/settingsNav';
+import { favoriteEntries } from './favoriteUsers';
 import { remoteMenu } from './menus';
 import { lastSegment } from '../lib/path';
+import { ownListChoices } from '../lib/shareProfiles';
 
 export const copyText = async (text: string) => {
   try {
@@ -164,9 +167,9 @@ export const openUser = (user: HintedUser) =>
 
 export const openOwnList = async () => {
   try {
-    const profiles = await socket.get<{ id: number; str?: string; name?: string; default?: boolean }[]>('share_profiles');
-    let profile = profiles.find((p) => p.default)?.id ?? profiles[0]?.id;
-    if (profiles.length > 1) {
+    const { shared, first } = ownListChoices(await socket.get<ShareProfile[]>('share_profiles'));
+    let profile = first?.id;
+    if (shared.length > 1) {
       const result = await showDialog({
         title: 'Open own file list',
         fields: [
@@ -175,7 +178,7 @@ export const openOwnList = async () => {
             label: 'Share profile',
             type: 'select',
             value: profile,
-            options: profiles.map((p) => ({ value: p.id, label: p.str ?? p.name ?? String(p.id) })),
+            options: shared.map((p) => ({ value: p.id, label: p.str })),
           },
         ],
         confirmLabel: 'Open',
@@ -229,7 +232,7 @@ export const matchQueue = (user: HintedUser) =>
     .post('filelists/match_queue', { user: { cid: user.cid, hub_url: user.hub_url } })
     .then(() => toast(`Matching the queue against ${user.nicks}`), reportError('Match queue'));
 
-export const userMenu = (user: HintedUser): MenuEntry[] => {
+export const userMenu = (user: HintedUser, { favorites = true } = {}): MenuEntry[] => {
   const self = user.flags.includes('self');
   const offline = user.flags.includes('offline');
   const ignored = user.flags.includes('ignored');
@@ -242,6 +245,7 @@ export const userMenu = (user: HintedUser): MenuEntry[] => {
     { label: 'Match queue', disabled: offline || self, onClick: () => void matchQueue(user) },
     'separator',
     { label: 'Grant extra slot', disabled: self, onClick: () => void grantSlot(user) },
+    ...(favorites ? favoriteEntries([user]) : []),
     {
       label: ignored ? 'Stop ignoring' : 'Ignore messages',
       disabled: self,
@@ -367,13 +371,25 @@ export const closeWindow = async (key: string) => {
   }
 };
 
-export const showWindow = (key: 'home' | 'syslog' | 'favorites' | 'queue' | 'transfers' | 'adl' | 'settings') => {
+/** The windows of which there is only one */
+export type StaticWindow =
+  | 'home'
+  | 'syslog'
+  | 'favorites'
+  | 'favorite_users'
+  | 'queue'
+  | 'transfers'
+  | 'adl'
+  | 'spy'
+  | 'settings';
+
+export const showWindow = (key: StaticWindow) => {
   openTab(key);
   activate(key);
 };
 
 /** Opens the window or switches to it; closes it if it is the one that is shown */
-export const toggleWindow = (key: Parameters<typeof showWindow>[0]) => {
+export const toggleWindow = (key: StaticWindow) => {
   if (useApp.getState().active === key) {
     void closeWindow(key);
   } else {

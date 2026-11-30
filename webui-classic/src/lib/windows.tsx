@@ -10,11 +10,13 @@ import {
   ListFilter,
   MessageSquare,
   Music,
+  Radar,
   ScrollText,
   Search,
   Server,
   Settings,
   Star,
+  UserStar,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { windowId, windowType, type AppState } from '../store/app';
@@ -55,6 +57,10 @@ export const windowInfo = (
     }
     case 'favorites':
       return { title: 'Favorite hubs', icon: <Star size={ICON} className="i-star" />, attention: null };
+    case 'favorite_users':
+      return { title: 'Favorite users', icon: <UserStar size={ICON} className="i-star" />, attention: null };
+    case 'spy':
+      return { title: 'Search Spy', icon: <Radar size={ICON} className="i-search" />, attention: null };
     case 'queue':
       return { title: 'Download queue', icon: <Download size={ICON} className="i-down" />, attention: null };
     case 'settings':

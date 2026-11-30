@@ -1,0 +1,321 @@
+diff --git a/airdcpp-core/airdcpp/favorites/FavoriteUserManager.cpp b/airdcpp-core/airdcpp/favorites/FavoriteUserManager.cpp
+index ea6354c0..682b5bf0 100644
+--- a/airdcpp-core/airdcpp/favorites/FavoriteUserManager.cpp
++++ b/airdcpp-core/airdcpp/favorites/FavoriteUserManager.cpp
+@@ -153,6 +153,52 @@ optional<FavoriteUser> FavoriteUserManager::getFavoriteUser(const UserPtr &aUser
+ 	return i == users.end() ? optional<FavoriteUser>() : i->second;
+ }
+ 
++vector<FavoriteUser> FavoriteUserManager::getFavoriteUsers() const noexcept {
++	vector<FavoriteUser> ret;
++
++	RLock l(cs);
++	for (const auto& [_, user] : users) {
++		ret.push_back(user);
++	}
++
++	return ret;
++}
++
++bool FavoriteUserManager::updateFavoriteUser(const UserPtr& aUser, const optional<string>& aDescription, const optional<bool>& aGrantSlot, const optional<bool>& aOverrideLimiter) noexcept {
++	{
++		WLock l(cs);
++		auto i = users.find(aUser->getCID());
++		if (i == users.end()) {
++			return false;
++		}
++
++		auto& favoriteUser = i->second;
++		auto setState = [&favoriteUser](Flags::MaskType aFlag, bool aEnable) {
++			if (aEnable) {
++				favoriteUser.setFlag(aFlag);
++			} else {
++				favoriteUser.unsetFlag(aFlag);
++			}
++		};
++
++		if (aDescription) {
++			favoriteUser.setDescription(*aDescription);
++		}
++
++		if (aGrantSlot) {
++			setState(FavoriteUser::FLAG_GRANTSLOT, *aGrantSlot);
++		}
++
++		if (aOverrideLimiter) {
++			setState(FavoriteUser::FLAG_SUPERUSER, *aOverrideLimiter);
++		}
++	}
++
++	fire(FavoriteUserManagerListener::FavoriteUserUpdated(), aUser);
++	setDirty();
++	return true;
++}
++
+ 
+ void FavoriteUserManager::changeLimiterOverride(const UserPtr& aUser) noexcept {
+ 	RLock l(cs);
+diff --git a/airdcpp-core/airdcpp/favorites/FavoriteUserManager.h b/airdcpp-core/airdcpp/favorites/FavoriteUserManager.h
+index ec39c73f..a0706f15 100644
+--- a/airdcpp-core/airdcpp/favorites/FavoriteUserManager.h
++++ b/airdcpp-core/airdcpp/favorites/FavoriteUserManager.h
+@@ -44,6 +44,11 @@ public:
+ 	void addFavoriteUser(const HintedUser& aUser) noexcept;
+ 	void removeFavoriteUser(const UserPtr& aUser) noexcept;
+ 	optional<FavoriteUser> getFavoriteUser(const UserPtr& aUser) const noexcept;
++	vector<FavoriteUser> getFavoriteUsers() const noexcept;
++
++	// Change the given properties of a favorite user, saves the changes and fires FavoriteUserUpdated
++	// Returns false if the user isn't a favorite
++	bool updateFavoriteUser(const UserPtr& aUser, const optional<string>& aDescription, const optional<bool>& aGrantSlot, const optional<bool>& aOverrideLimiter) noexcept;
+ 
+ 	bool hasSlot(const UserPtr& aUser) const noexcept;
+ 	void setUserDescription(const UserPtr& aUser, const string& description) noexcept;
+diff --git a/airdcpp-webapi/api/UserApi.cpp b/airdcpp-webapi/api/UserApi.cpp
+index 086ecb3a..d90b7657 100644
+--- a/airdcpp-webapi/api/UserApi.cpp
++++ b/airdcpp-webapi/api/UserApi.cpp
+@@ -21,6 +21,8 @@
+ #include <api/UserApi.h>
+ 
+ #include <web-server/JsonUtil.h>
++#include <web-server/Session.h>
++#include <web-server/WebUser.h>
+ #include <api/common/Deserializer.h>
+ #include <api/common/Serializer.h>
+ 
+@@ -38,7 +40,11 @@ namespace webserver {
+ 			"user_disconnected",
+ 
+ 			"ignored_user_added",
+-			"ignored_user_removed"
++			"ignored_user_removed",
++
++			"favorite_user_added",
++			"favorite_user_updated",
++			"favorite_user_removed"
+ 		});
+ 
+ 		METHOD_HANDLER(Access::ANY,				METHOD_GET,		(EXACT_PARAM("user"), CID_PARAM),		UserApi::handleGetUser); // DEPRECATED
+@@ -52,13 +58,20 @@ namespace webserver {
+ 
+ 		METHOD_HANDLER(Access::SETTINGS_EDIT,	METHOD_POST,	(EXACT_PARAM("slots"), CID_PARAM),		UserApi::handleGrantSlot);
+ 
++		METHOD_HANDLER(Access::SETTINGS_VIEW,	METHOD_GET,		(EXACT_PARAM("favorites")),				UserApi::handleGetFavorites);
++		METHOD_HANDLER(Access::SETTINGS_EDIT,	METHOD_POST,	(EXACT_PARAM("favorites"), CID_PARAM),	UserApi::handleAddFavorite);
++		METHOD_HANDLER(Access::SETTINGS_EDIT,	METHOD_PATCH,	(EXACT_PARAM("favorites"), CID_PARAM),	UserApi::handleUpdateFavorite);
++		METHOD_HANDLER(Access::SETTINGS_EDIT,	METHOD_DELETE,	(EXACT_PARAM("favorites"), CID_PARAM),	UserApi::handleRemoveFavorite);
++
+ 		ClientManager::getInstance()->addListener(this);
+ 		IgnoreManager::getInstance()->addListener(this);
++		FavoriteUserManager::getInstance()->addListener(this);
+ 	}
+ 
+ 	UserApi::~UserApi() {
+ 		ClientManager::getInstance()->removeListener(this);
+ 		IgnoreManager::getInstance()->removeListener(this);
++		FavoriteUserManager::getInstance()->removeListener(this);
+ 	}
+ 
+ 	UserPtr UserApi::getUser(ApiRequest& aRequest) {
+@@ -117,6 +130,92 @@ namespace webserver {
+ 		return http::status::ok;
+ 	}
+ 
++	json UserApi::serializeFavoriteUser(const FavoriteUser& aUser) noexcept {
++		const auto& user = aUser.getUser();
++		const auto onlineUser = user->isOnline() ? ClientManager::getInstance()->findOnlineUser(HintedUser(user, aUser.getUrl())) : nullptr;
++
++		json ret = {
++			{ "id", user->getCID().toBase32() },
++			{ "user", Serializer::serializeHintedUser(HintedUser(user, onlineUser ? onlineUser->getHubUrl() : aUser.getUrl())) },
++			{ "nick", aUser.getNick() },
++			{ "hub_url", aUser.getUrl() },
++			{ "online", onlineUser != nullptr },
++			{ "last_seen", aUser.getLastSeen() },
++			{ "description", aUser.getDescription() },
++			{ "auto_grant", aUser.isSet(FavoriteUser::FLAG_GRANTSLOT) },
++			{ "override_limiter", aUser.isSet(FavoriteUser::FLAG_SUPERUSER) },
++			{ "queued", user->getQueued() },
++			{ "share_size", nullptr },
++			{ "tag", nullptr },
++			{ "ip", nullptr },
++		};
++
++		if (onlineUser) {
++			const auto& identity = onlineUser->getIdentity();
++			ret["share_size"] = identity.getBytesShared();
++			ret["tag"] = identity.getTag();
++			ret["ip"] = identity.getTcpConnectIp();
++		}
++
++		return ret;
++	}
++
++	api_return UserApi::handleGetFavorites(ApiRequest& aRequest) {
++		auto users = FavoriteUserManager::getInstance()->getFavoriteUsers();
++		aRequest.setResponseBody(Serializer::serializeList(users, serializeFavoriteUser));
++		return http::status::ok;
++	}
++
++	api_return UserApi::handleAddFavorite(ApiRequest& aRequest) {
++		const auto& reqJson = aRequest.getRequestBody();
++		auto user = Deserializer::getUser(aRequest.getCIDParam(), false);
++		if (!user->getCID()) {
++			// The client uses the empty ID for messages that don't come from a user
++			throw std::invalid_argument("Invalid user");
++		}
++
++		auto hubUrl = JsonUtil::getOptionalFieldDefault<string>("hub_url", reqJson, Util::emptyString);
++
++		// Existing favorites are kept as they are
++		FavoriteUserManager::getInstance()->addFavoriteUser(HintedUser(user, hubUrl));
++
++		auto favoriteUser = FavoriteUserManager::getInstance()->getFavoriteUser(user);
++		if (!favoriteUser) {
++			aRequest.setResponseErrorStr("Adding the user failed");
++			return http::status::internal_server_error;
++		}
++
++		aRequest.setResponseBody(serializeFavoriteUser(*favoriteUser));
++		return http::status::ok;
++	}
++
++	api_return UserApi::handleUpdateFavorite(ApiRequest& aRequest) {
++		const auto& reqJson = aRequest.getRequestBody();
++		auto user = getUser(aRequest);
++
++		auto description = JsonUtil::getOptionalField<string>("description", reqJson);
++		auto autoGrant = JsonUtil::getOptionalField<bool>("auto_grant", reqJson);
++		auto overrideLimiter = JsonUtil::getOptionalField<bool>("override_limiter", reqJson);
++
++		if (!FavoriteUserManager::getInstance()->updateFavoriteUser(user, description, autoGrant, overrideLimiter)) {
++			aRequest.setResponseErrorStr("The user is not a favorite user");
++			return http::status::not_found;
++		}
++
++		return http::status::no_content;
++	}
++
++	api_return UserApi::handleRemoveFavorite(ApiRequest& aRequest) {
++		auto user = getUser(aRequest);
++		if (!FavoriteUserManager::getInstance()->getFavoriteUser(user)) {
++			aRequest.setResponseErrorStr("The user is not a favorite user");
++			return http::status::not_found;
++		}
++
++		FavoriteUserManager::getInstance()->removeFavoriteUser(user);
++		return http::status::no_content;
++	}
++
+ 	api_return UserApi::handleIgnore(ApiRequest& aRequest) {
+ 		auto u = getUser(aRequest);
+ 		IgnoreManager::getInstance()->storeIgnore(u);
+@@ -156,6 +255,45 @@ namespace webserver {
+ 		});
+ 	}
+ 
++	void UserApi::maybeSendFavorite(const string& aSubscription, const JsonCallback& aCallback) noexcept {
++		if (!session->getUser()->hasPermission(Access::SETTINGS_VIEW)) {
++			return;
++		}
++
++		maybeSend(aSubscription, aCallback);
++	}
++
++	void UserApi::onFavoriteUserChanged(const UserPtr& aUser) noexcept {
++		if (!aUser->isFavorite()) {
++			return;
++		}
++
++		auto favoriteUser = FavoriteUserManager::getInstance()->getFavoriteUser(aUser);
++		if (!favoriteUser) {
++			return;
++		}
++
++		maybeSendFavorite("favorite_user_updated", [&] {
++			return serializeFavoriteUser(*favoriteUser);
++		});
++	}
++
++	void UserApi::on(FavoriteUserManagerListener::FavoriteUserAdded, const FavoriteUser& aUser) noexcept {
++		maybeSendFavorite("favorite_user_added", [&] {
++			return serializeFavoriteUser(aUser);
++		});
++	}
++
++	void UserApi::on(FavoriteUserManagerListener::FavoriteUserRemoved, const FavoriteUser& aUser) noexcept {
++		maybeSendFavorite("favorite_user_removed", [&] {
++			return serializeFavoriteUser(aUser);
++		});
++	}
++
++	void UserApi::on(FavoriteUserManagerListener::FavoriteUserUpdated, const UserPtr& aUser) noexcept {
++		onFavoriteUserChanged(aUser);
++	}
++
+ 	void UserApi::on(ClientManagerListener::UserConnected, const OnlineUser& aUser, bool aWasOffline) noexcept {
+ 		if (aUser.getUser()->getCID() == CID())
+ 			return;
+@@ -175,6 +313,11 @@ namespace webserver {
+ 		maybeSend("user_updated", [&] {
+ 			return Serializer::serializeUser(aUser);
+ 		});
++
++		// Share size, tag or IP may have changed
++		if (subscriptionActive("favorite_user_updated")) {
++			onFavoriteUserChanged(aUser.getUser());
++		}
+ 	}
+ 
+ 	void UserApi::on(ClientManagerListener::UserDisconnected, const UserPtr& aUser, bool aWentOffline) noexcept {
+diff --git a/airdcpp-webapi/api/UserApi.h b/airdcpp-webapi/api/UserApi.h
+index f154cd68..7b2bf00e 100644
+--- a/airdcpp-webapi/api/UserApi.h
++++ b/airdcpp-webapi/api/UserApi.h
+@@ -23,13 +23,15 @@
+ 
+ #include <airdcpp/core/header/typedefs.h>
+ 
++#include <airdcpp/favorites/FavoriteUser.h>
++#include <airdcpp/favorites/FavoriteUserManagerListener.h>
+ #include <airdcpp/hub/ClientManagerListener.h>
+ #include <airdcpp/hub/UserConnectResult.h>
+ 
+ #include <airdcpp/user/ignore/IgnoreManagerListener.h>
+ 
+ namespace webserver {
+-	class UserApi : public SubscribableApiModule, private IgnoreManagerListener, private ClientManagerListener {
++	class UserApi : public SubscribableApiModule, private IgnoreManagerListener, private ClientManagerListener, private FavoriteUserManagerListener {
+ 	public:
+ 		UserApi(Session* aSession);
+ 		~UserApi();
+@@ -46,6 +48,11 @@ namespace webserver {
+ 
+ 		api_return handleGrantSlot(ApiRequest& aRequest);
+ 
++		api_return handleGetFavorites(ApiRequest& aRequest);
++		api_return handleAddFavorite(ApiRequest& aRequest);
++		api_return handleUpdateFavorite(ApiRequest& aRequest);
++		api_return handleRemoveFavorite(ApiRequest& aRequest);
++
+ 		void on(IgnoreManagerListener::IgnoreAdded, const UserPtr& aUser) noexcept override;
+ 		void on(IgnoreManagerListener::IgnoreRemoved, const UserPtr& aUser) noexcept override;
+ 
+@@ -53,6 +60,16 @@ namespace webserver {
+ 		void on(ClientManagerListener::UserUpdated, const OnlineUser& aUser) noexcept override;
+ 		void on(ClientManagerListener::UserDisconnected, const UserPtr& aUser, bool) noexcept override;
+ 
++		void on(FavoriteUserManagerListener::FavoriteUserAdded, const FavoriteUser& aUser) noexcept override;
++		void on(FavoriteUserManagerListener::FavoriteUserRemoved, const FavoriteUser& aUser) noexcept override;
++		void on(FavoriteUserManagerListener::FavoriteUserUpdated, const UserPtr& aUser) noexcept override;
++
++		// Favorite user events require the same permission as listing the favorite users
++		void maybeSendFavorite(const string& aSubscription, const JsonCallback& aCallback) noexcept;
++		void onFavoriteUserChanged(const UserPtr& aUser) noexcept;
++
++		static json serializeFavoriteUser(const FavoriteUser& aUser) noexcept;
++
+ 		static json serializeConnectResult(const optional<UserConnectResult> aResult) noexcept;
+ 	};
+ }

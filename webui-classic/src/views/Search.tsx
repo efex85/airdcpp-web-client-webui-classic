@@ -1,7 +1,15 @@
 import { File, Folder, Search as SearchIcon, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { browseUser, copyText, openPrivateChat, openSearch } from '../actions';
-import { directoryDownload, downloadAll, downloadMenu, fileDownload, type Downloadable } from '../actions/download';
+import {
+  directoryDownload,
+  downloadAll,
+  downloadMenu,
+  fileDownload,
+  wholeFolderDownload,
+  type Downloadable,
+} from '../actions/download';
+import { favoriteEntries } from '../actions/favoriteUsers';
 import { remoteMenu } from '../actions/menus';
 import { viewEntries } from '../actions/view';
 import type { SearchResult, UserSearchResult } from '../api/types';
@@ -10,9 +18,9 @@ import { Splitter } from '../components/Splitter';
 import { dupeClass } from '../lib/dupe';
 import { formatDate, formatSize, formatSpeed } from '../lib/format';
 import { magnetLink } from '../lib/magnet';
-import { parentPath } from '../lib/path';
 import { isRememberedSearch, SEARCH_HISTORY_PATH } from '../lib/searchHistory';
 import { emptyResultText, progressIsTimed } from '../lib/searchProgress';
+import { resultFolder } from '../lib/searchSources';
 import { useIsMobile } from '../lib/useIsMobile';
 import { reportError, useApp } from '../store/app';
 import { useLiveList } from '../store/live';
@@ -137,8 +145,11 @@ const Sources = ({ model, result }: { model: SearchModel; result: SearchResult }
   const download = (r: UserSearchResult): Downloadable =>
     r.type?.id === 'directory' ? directoryDownload(r.user, r.path, r.name) : fileDownload(r.user, r);
 
-  const browse = (r: UserSearchResult) =>
-    void browseUser(r.user, r.type?.id === 'directory' ? r.path : parentPath(r.path));
+  const browse = (r: UserSearchResult) => void browseUser(r.user, resultFolder(r));
+
+  // Offered when the selection has files, like in the Windows client
+  const folders = (items: UserSearchResult[]) =>
+    items.some((r) => r.type?.id === 'file') ? items.map((r) => wholeFolderDownload(r, async () => [r])) : [];
 
   return (
     <DataTable
@@ -149,11 +160,12 @@ const Sources = ({ model, result }: { model: SearchModel; result: SearchResult }
       itemKey={(r) => String(r.id)}
       menu={(items): RowMenu => ({
         entries: [
-          ...downloadMenu(items.map(download)),
+          ...downloadMenu(items.map(download), folders(items)),
           'separator',
           ...(items.length === 1 ? viewEntries(items[0], items[0].user) : []),
           { label: 'Browse', disabled: items.length !== 1, onClick: () => browse(items[0]) },
           { label: 'Send private message', disabled: items.length !== 1, onClick: () => void openPrivateChat(items[0].user) },
+          ...favoriteEntries(items.map((r) => r.user)),
         ],
       })}
       onActivate={browse}
@@ -242,15 +254,19 @@ export const SearchView = ({ tabKey, active }: { tabKey: string; active: boolean
     run: (target) => socket.post(`search/${model.instanceId}/results/${r.id}/download`, target),
   });
 
-  const browse = (r: SearchResult) =>
-    void browseUser(r.users.user, r.type?.id === 'directory' ? r.path : parentPath(r.path));
+  const folderDownload = (r: SearchResult): Downloadable =>
+    wholeFolderDownload(r, () =>
+      socket.get<UserSearchResult[]>(`search/${model.instanceId}/results/${r.id}/children`),
+    );
+
+  const browse = (r: SearchResult) => void browseUser(r.users.user, resultFolder(r));
 
   const menu = (items: SearchResult[]): RowMenu => {
     const single = items.length === 1 ? items[0] : null;
     const files = items.filter((r) => r.type?.id === 'file' && r.tth);
     return {
       entries: [
-        ...downloadMenu(items.map(resultDownload)),
+        ...downloadMenu(items.map(resultDownload), files.length ? items.map(folderDownload) : []),
         'separator',
         ...(mobile && single && single.hits > 1
           ? [{ label: `Show sources (${single.hits})`, onClick: () => setDetails(single.id) }]
@@ -258,6 +274,8 @@ export const SearchView = ({ tabKey, active }: { tabKey: string; active: boolean
         ...(single ? viewEntries(single, single.users.user) : []),
         { label: 'Browse', disabled: !single, onClick: () => browse(single!) },
         { label: 'Send private message', disabled: !single, onClick: () => void openPrivateChat(single!.users.user) },
+        // For results of several users they are in the menu of the sources
+        ...(single?.users.count === 1 ? favoriteEntries([single.users.user]) : []),
         {
           label: 'Search for alternates',
           disabled: !single || !files.length,
