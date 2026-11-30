@@ -7,10 +7,12 @@ import {
   History,
   House,
   ListFilter,
+  Radar,
   ScrollText,
   Search,
   Settings,
   Star,
+  UserStar,
   Zap,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -54,7 +56,13 @@ const BUTTONS: Record<QuickFunctionId, Button> = {
   home: { icon: <House size={SIZE} className="i-info" />, run: () => showWindow('home'), window: 'home' },
   syslog: { icon: <ScrollText size={SIZE} className="i-info" />, run: () => showWindow('syslog'), window: 'syslog' },
   favorites: { icon: <Star size={SIZE} className="i-star" />, run: () => showWindow('favorites'), window: 'favorites' },
+  favorite_users: {
+    icon: <UserStar size={SIZE} className="i-star" />,
+    run: () => showWindow('favorite_users'),
+    window: 'favorite_users',
+  },
   adl: { icon: <ListFilter size={SIZE} className="i-search" />, run: () => showWindow('adl'), window: 'adl' },
+  spy: { icon: <Radar size={SIZE} className="i-search" />, run: () => showWindow('spy'), window: 'spy' },
   settings: { icon: <Settings size={SIZE} />, run: () => openSettings(), window: 'settings' },
   own_list: { icon: <FolderOpen size={SIZE} className="i-folder" />, run: openOwnList },
   quick_connect: { icon: <Zap size={SIZE} className="i-warn" />, run: quickConnect },

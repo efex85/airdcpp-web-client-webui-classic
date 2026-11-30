@@ -18,13 +18,14 @@ A Debian based Docker image of AirDC++ Web Client with:
 7. **ADL Search** as in the Windows client, with **Match ADL** in file lists, and a fix for a crash when file lists
    are read while they change – `daemon-adl-search.patch`
 8. **A fix for a crash** when the client reconnects to a hub – `daemon-hub-reconnect.patch`
+9. **Favorite users** as in the Windows client – `daemon-favorite-users.patch`
 
 ## The web UI
 
 - A classic desktop layout with a menu bar, toolbar, window tabs at the bottom, sortable lists and right-click
   menus. Dark theme, with a layout of its own for phones.
-- Hubs, private messages, search, file lists, download queue, transfers, favorite hubs, system log, and viewing
-  text, NFO, image, audio and video files, with working links in text and NFO files.
+- Hubs, private messages, search, file lists, download queue, transfers, favorite hubs, favorite users, system log,
+  and viewing text, NFO, image, audio and video files, with working links in text and NFO files.
 - **Emoji** in chats: text smileys shown as emoji or as the pictures of an emoticon pack, and a button for
   inserting them. It can be turned off.
 - A **Home** window with system information (including IP addresses, disk space and hashing), RSS feeds, notes,
@@ -34,6 +35,9 @@ A Debian based Docker image of AirDC++ Web Client with:
 - Double-clicking a user in a user list opens the file list; double-clicking a bot opens a private chat.
 - File lists have a filter like the one of the Windows client.
 - **ADL Search**: searches that are matched against file lists, with the results in folders at the top of the list.
+- Downloads with a priority of your choice, and downloads of the whole folder that a search result is in.
+- **Favorite users**: a list with their descriptions, automatic slot granting and speed limit override.
+- **Search Spy**: the searches that other users make, as they arrive.
 - Your own colors and color sets, tab highlights per event, text sizes, chat font and timestamps.
 - The toolbar refreshes the whole share, the incoming folders or a single shared folder.
 - Chat commands are passed to the client, so extensions that add `/commands` can react to them.
@@ -124,9 +128,9 @@ Settings, web users and the synced data of the web UI are kept in the configurat
 
 ## What is different from the plain build
 
-Hub user commands, system uptime, syncing, emoticon packs, the transfer fix, ADL Search and the reconnect fix are
-**daemon** changes (C++). For the commands, the web UI asks the daemon for the `hub` and `hub_user` menus, so they
-show up in its menus.
+Hub user commands, system uptime, syncing, emoticon packs, the transfer fix, ADL Search, the reconnect fix and
+favorite users are **daemon** changes (C++). For the commands, the web UI asks the daemon for the `hub` and `hub_user`
+menus, so they show up in its menus.
 These changes mean the image **cannot use the official release tarball**: the Dockerfile builds the daemon from
 source with the patches applied, and assembles the same layout as the official portable package
 (`airdcppd`, `dcppboot.xml`, `web-resources/`).
@@ -244,6 +248,23 @@ hubs this happened within seconds. `daemon-hub-reconnect.patch` changes three th
 - Web requests that ask whether a hub's certificate matched its keyprint get a stored result instead of reading
   the connection. What the web API reports is unchanged.
 
+## Favorite users
+
+The client has favorite users, but the web API of the official daemon can't list or change them.
+`daemon-favorite-users.patch` adds that:
+
+| Request                                  | Does                                                                          |
+|------------------------------------------|-------------------------------------------------------------------------------|
+| `GET /api/v1/users/favorites`            | returns the favorite users                                                    |
+| `POST /api/v1/users/favorites/<cid>`     | adds a user (`{"hub_url"}`); a user that is a favorite already isn't changed  |
+| `PATCH /api/v1/users/favorites/<cid>`    | changes `description`, `auto_grant` and `override_limiter`                    |
+| `DELETE /api/v1/users/favorites/<cid>`   | removes the user from the favorite users                                      |
+| `users` events                           | `favorite_user_added`, `favorite_user_updated`, `favorite_user_removed`       |
+
+Listing the users and receiving the events needs the permission to view settings, changing them the permission to edit
+settings. The client keeps them in `Favorites.xml` in the configuration directory, as before, so favorite users that
+are already in that file are listed too.
+
 ## How the hub commands behave
 
 - Commands come from hubs (sent by the hub) and from the user's own saved commands, filtered for the hub
@@ -274,6 +295,7 @@ hubs this happened within seconds. `daemon-hub-reconnect.patch` changes three th
 | `daemon-failed-connections.patch` | daemon fix: failed transfers with nothing left to download are removed  |
 | `daemon-adl-search.patch`         | daemon change: ADL Search; fix for a crash when reading file lists      |
 | `daemon-hub-reconnect.patch`      | daemon fix: crash when reconnecting to a hub                            |
+| `daemon-favorite-users.patch`     | daemon change: lists and changes favorite users                         |
 | `list-runtime-deps.sh`            | finds the runtime library packages during the build                     |
 | `entrypoint.sh`, `.airdcpp/`      | container entrypoint and default config                                 |
 | `build.sh`                        | builds the image, without cache; uploads nothing                        |

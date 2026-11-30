@@ -6,11 +6,13 @@ import {
   FolderSync,
   House,
   ListFilter,
+  Radar,
   RefreshCw,
   ScrollText,
   Search,
   Settings,
   Star,
+  UserStar,
   X,
   Zap,
 } from 'lucide-react';
@@ -118,6 +120,12 @@ export const Toolbar = () => {
         onClick={() => toggleWindow('favorites')}
       />
       <Dropdown title="Connect to a favorite hub" menu={() => ({ entries: favoriteMenu() })} />
+      <Button
+        title="Favorite users"
+        icon={<UserStar size={size} className="i-star" />}
+        pressed={active === 'favorite_users'}
+        onClick={() => toggleWindow('favorite_users')}
+      />
       <Button title="Quick connect" icon={<Zap size={size} className="i-warn" />} onClick={() => void quickConnect()} />
       <span className="separator" />
       <Button
@@ -131,6 +139,12 @@ export const Toolbar = () => {
         icon={<ListFilter size={size} className="i-search" />}
         pressed={active === 'adl'}
         onClick={() => toggleWindow('adl')}
+      />
+      <Button
+        title="Search Spy"
+        icon={<Radar size={size} className="i-search" />}
+        pressed={active === 'spy'}
+        onClick={() => toggleWindow('spy')}
       />
       <Button
         title="Show the transfer pane"

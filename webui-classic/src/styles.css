@@ -1152,6 +1152,12 @@ textarea[aria-invalid='true'] {
   font-weight: var(--nick-favorite-weight, var(--nick-weight, normal));
 }
 
+/* The nick of a favorite user in the text of a message */
+.custom-nick-favorite .user-highlight.favorite {
+  color: var(--nick-favorite, var(--mention));
+  font-weight: var(--nick-favorite-weight, 600);
+}
+
 .custom-nick-ignored .nick.ignored {
   color: var(--nick-ignored, var(--nick, inherit));
   font-weight: var(--nick-ignored-weight, var(--nick-weight, normal));
@@ -3491,7 +3497,8 @@ textarea.notes {
     flex-basis: 100%;
   }
 
-  .queue-buttons > button {
+  .queue-buttons > button,
+  .favorite-user-buttons > button {
     flex: 1 1 40%;
     justify-content: center;
   }
@@ -3828,6 +3835,11 @@ textarea.notes {
 
 .view-buttons.adl-buttons {
   flex-wrap: wrap;
+}
+
+.view-buttons.spy-status {
+  flex-wrap: wrap;
+  row-gap: 2px;
 }
 
 .adl-name {

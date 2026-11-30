@@ -1,9 +1,9 @@
 # AirDC++ Classic
 
 The web UI of this image: a UI for [AirDC++ Web Client](https://airdcpp-web.github.io/) that looks and works like a
-classic desktop DC client: menu bar, toolbar, window tabs at the bottom, sortable lists with right-click menus, a transfer
-pane and a status bar. Dark theme. It talks to the daemon through its Web API; the system uptime, the syncing
-between devices, the emoticon packs and ADL Search need daemon patches of this image (see the
+classic desktop DC client: menu bar, toolbar, window tabs at the bottom, sortable lists with right-click menus, a
+transfer pane and a status bar. Dark theme. It talks to the daemon through its Web API; the system uptime, the syncing
+between devices, the emoticon packs, ADL Search and the favorite users need daemon patches of this image (see the
 [main README](../README.md), which also describes its other daemon changes).
 
 ## What is included
@@ -14,13 +14,15 @@ between devices, the emoticon packs and ADL Search need daemon patches of this i
 | Hubs             | chat with clickable magnet, release and web links, Tab nick completion, chat commands; password and redirect prompts                                               |
 | User list        | operators/bots/users groups, column sorting and selection, filter, hub user commands                                                                               |
 | Private messages | including the transport encryption state                                                                                                                           |
-| Search           | type, size and excluded words, hub selection, sources of grouped results, view a file or find the NFO of a folder                                                  |
+| Search           | type, size and excluded words, hub selection, sources of grouped results, priority, whole folders, view a file, find an NFO                                        |
+| Search Spy       | the searches of other users as they arrive                                                                                                                         |
 | File lists       | folder tree, filter, **Match ADL**, download to favorite folders or any folder, item details, view files, Find NFO, own list per share profile, "Refresh in share" |
 | Viewed files     | text and NFO files (with working links), images, audio and video, one window each                                                                                  |
 | Download queue   | priorities, pause and resume all, files and sources of a bundle, remove a user, rescan or force in share after a failed content check, remove completed            |
 | Transfers        | window and optional bottom pane; remove a file or a user from the queue                                                                                            |
 | ADL Search       | searches that are matched against file lists                                                                                                                       |
 | Favorite hubs    | add, connect and edit favorite hubs, with their **User description** and **Share profile** (a connected hub switches share within about a minute of a change)      |
+| Favorite users   | description, auto grant slot and override limiter, last seen; add users from their menu                                                                            |
 | System log       | goes on while its window is closed; the client keeps the latest 100 messages unless you change that (see [System log](#system-log))                                |
 | Settings         | see below                                                                                                                                                          |
 
@@ -65,10 +67,10 @@ changed, depends on the permissions of the web user.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
-- The toolbar buttons **Home**, **Favorite hubs**, **Download queue**, **ADL Search**, **System log** and
-  **Settings** open their window, or switch to it if it is open already. Click the button again while the window is
-  shown to close it; Settings asks first if it has unsaved changes. The same names in the menus, their keyboard
-  shortcuts and the latest message in the status bar only show the window.
+- The toolbar buttons **Home**, **Favorite hubs**, **Favorite users**, **Download queue**, **ADL Search**,
+  **Search Spy**, **System log** and **Settings** open their window, or switch to it if it is open already. Click the
+  button again while the window is shown to close it; Settings asks first if it has unsaved changes. The same names in
+  the menus, keyboard shortcuts and the latest message in the status bar only show the window.
 
 ## Away mode
 
@@ -242,12 +244,23 @@ queue a search; the window then counts down until it is sent.
 On a **phone**, **Search options** next to the Search button shows the file type, sizes, excluded words and hubs.
 While they are open they use the whole window. Search, or tap Search options again, to get back to the results.
 
+The menu of results (and of the sources of a grouped result) has these download choices:
+
+- **Download** and **Download to**, which lists your favorite folders and **Browse…**.
+- **Download with priority** adds the items to the queue with the chosen priority, from **Highest** to
+  **Paused (forced)**, in the default download folder.
+- **Download whole folder** and **Download whole folder to**, when the selection has files: the folder that the file
+  is in, saved under the name of that folder. For a grouped result it is downloaded from the users who have the file,
+  at most as many as **Max sources for match queue** (**Settings → Downloads → Search matching**; 5 unless changed, and
+  always 5 for web users who may not view settings), preferring users with free slots and fast connections; for one of
+  its sources, from that user. A file that isn't inside a folder can't be downloaded this way.
+
 ## Colors and text
 
 - **Colors**: ready-made color sets, and your own colors for nicknames (yours, operators, bots, other, favorite
   and ignored users; also bold or not), chats, shared, queued and downloaded items, and the interface itself.
-  The color for favorite users applies to users that are already favorites in the configuration of the client;
-  this interface can't add favorite users.
+  The color for favorite users applies to the users on the [favorite users](#favorite-users) list, also where chat
+  text mentions their nick. They have no color of their own until you choose one.
 - **Tab highlights**: how the tabs of chats are marked, see below.
 - **Text and chat**: text size of the interface and of chats, chat font and timestamp format. List columns
   become wider or narrower with the text size.
@@ -353,6 +366,7 @@ app of Firefox on the Windows taskbar or a shortcut on the home screen of a phon
 | keyboard shortcuts and thumb buttons                   | places and sizes of the Home widgets                                  |
 | "Show the Home tab", "Open the system log …"           | tab order, column widths, pane sizes, whether the transfer pane shows |
 | the quick access buttons of the phone menu             | the Queued and Shared boxes and the options of the file list filter   |
+|                                                        | "Ignore TTH searches" of Search Spy                                   |
 
 The [ADL searches](#adl-search) and their two settings belong to the client, so they are the same for all web users.
 
@@ -532,6 +546,40 @@ A transfer to a user who can't be connected to stays in the transfer list, with 
 queued from that user. **Remove file from queue** or **Remove user from queue** in its menu, or closing the file list,
 makes it go away (this needs `daemon-failed-connections.patch`, see the [main README](../README.md#failed-transfers)).
 
+## Favorite users
+
+Add a user with **Add to favorite users** in the menu of the user: in user lists, on nicks in chats, in private
+messages, transfers and search results (for a result of several users, in the menu of its sources). The **Favorite
+users** window (toolbar and View menu) lists them, online or not:
+
+- **Last seen** shows **Online** or when the user was last online. **Shared**, **Tag** and **IP** are filled for
+  online users only; show the hidden **Tag** and **IP** columns from the menu of the column headers. **Queued** is what
+  is queued from the user. Showing the window brings the values up to date.
+- **Auto grant slot** always gives the user an upload slot, and **Override limiter** lets uploads to the user ignore
+  the upload speed limit. Change them with the check boxes, the menu or **Properties**, which also has the
+  **Description**.
+- Double-clicking an online user does what it does in a user list; an offline user opens **Properties**.
+- **Remove** (or the Delete key) asks first.
+
+Viewing the list needs the permission to view settings, changing it the permission to edit settings. This needs
+`daemon-favorite-users.patch` (see the [main README](../README.md#favorite-users)); with a client without it, the
+window says that the favorite users are not available and the menus leave the entries out.
+
+## Search Spy
+
+**Search Spy** (toolbar and View menu) lists what other users search for, as the one of the Windows client does:
+the search string, how many times it has arrived and when it arrived last. TTH searches are shown as `TTH:…`, and a
+search without words as its file extensions. Double-click a row, or choose **Search** in its menu, to search for the
+same thing yourself.
+
+Below the list are the number of searches (**Total**), the searches per second during the last minute (**Average**),
+the searches that matched your own files (**Hit count**) and their share (**Hit ratio**). **Ignore TTH searches**
+leaves them out of the list and the numbers from then on.
+
+Searches are only collected while the window is open (it doesn't have to be shown). Closing it empties the list.
+It holds 500 search strings; when it is full, the one with the fewest searches makes room. It needs the permission
+to search.
+
 ## Own file list
 
 **Refresh in share** (menu of a file or folder, or the button next to the path) rescans a shared folder. New files
@@ -605,10 +653,11 @@ From the start they are:
 - **Search** opens a search window. If one that you haven't searched with is already open, it is shown instead.
 - **Queue** and **Transfers** show the download queue and the transfers.
 
-**Settings → View → Mobile quick access** gives each button another function, or none. The choices are the four above and
-**Home**, **Log** (system log), **Favorites**, **ADL** (ADL Search), **Settings**, **My list** (own file list),
-**Connect** (quick connect), **Refresh** (refresh share) and **Last** (the window used before). Choosing a function
-that another button has lets the two swap places. The settings are the same on all your devices.
+**Settings → View → Mobile quick access** gives each button another function, or none. The choices are the four above
+and **Home**, **Log** (system log), **Favorites**, **Fav users**, **ADL** (ADL Search), **Spy** (Search Spy),
+**Settings**, **My list** (own file list), **Connect** (quick connect), **Refresh** (refresh share) and **Last** (the
+window used before). Choosing a function that another button has lets the two swap places. The settings are the same on
+all your devices.
 
 The button of the window that is shown is marked; close windows with the **×** buttons.
 

@@ -97,7 +97,9 @@ const Part = ({ text, highlight, sender }: { text: string; highlight: Highlight;
   }
 
   if (highlight.type === 'user') {
-    return <span className={highlight.tag === 'me' ? 'mention' : 'user-highlight'}>{text}</span>;
+    // The client marks the nicks of favorite users
+    const kind = highlight.tag === 'me' ? 'mention' : 'user-highlight';
+    return <span className={highlight.tag === 'favorite' ? `${kind} favorite` : kind}>{text}</span>;
   }
 
   return <b>{text}</b>;

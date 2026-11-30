@@ -1,6 +1,7 @@
 import { Bot, Shield, User } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { grantSlot, matchQueue, openUser, userMenu } from '../actions';
+import { favoriteEntries } from '../actions/favoriteUsers';
 import { remoteMenu } from '../actions/menus';
 import type { OnlineUser } from '../api/types';
 import { DataTable, type Column, type RowMenu } from '../components/DataTable';
@@ -8,6 +9,7 @@ import { formatSize, formatSpeed } from '../lib/format';
 import type { Group } from '../lib/table';
 import { FILTER_FIELDS, FILTER_METHODS, userMatcher, type FilterField, type FilterMethod } from '../lib/userFilter';
 import { nickClass, toHinted } from '../lib/user';
+import { useUserFlags } from '../store/favoriteUsers';
 
 const GROUPS: Group[] = [
   { id: 'op', title: 'Operators' },
@@ -27,13 +29,15 @@ const icon = (u: OnlineUser) => {
   );
 };
 
+const Nick = ({ user }: { user: OnlineUser }) => <span className={nickClass(useUserFlags(user))}>{user.nick}</span>;
+
 const COLUMNS: Column<OnlineUser>[] = [
   {
     id: 'nick',
     title: 'Nick',
     width: 170,
     value: (u) => u.nick,
-    render: (u) => <span className={nickClass(u.flags)}>{u.nick}</span>,
+    render: (u) => <Nick user={u} />,
   },
   {
     id: 'shared',
@@ -87,6 +91,7 @@ export const UserList = ({ hubId, users }: { hubId: number; users: OnlineUser[] 
         : [
             { label: 'Match queue', disabled: !others.length, onClick: () => others.forEach((u) => void matchQueue(u)) },
             { label: 'Grant extra slot', disabled: !others.length, onClick: () => others.forEach((u) => void grantSlot(u)) },
+            ...favoriteEntries(others),
           ],
       more: () => remoteMenu('hub_user', ids, hubId),
     };

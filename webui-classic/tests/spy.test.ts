@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import type { IncomingSearch } from '../src/api/types';
+import { MAX_ROWS, NO_WORDS, SpyLog, spySearch, spyText } from '../src/lib/spy';
+
+const search = (pattern: string, hit = false, extra: Partial<IncomingSearch['query']> = {}): IncomingSearch => ({
+  query: { pattern, file_type: 'any', extensions: [], ...extra },
+  results: hit ? [{}] : [],
+});
+
+describe('spyText', () => {
+  it('shows the words, and TTH searches like the Windows client', () => {
+    expect(spyText(search('some words').query)).toBe('some words');
+    expect(spyText(search('ABC', false, { file_type: 'tth' }).query)).toBe('TTH:ABC');
+  });
+
+  it('shows the extensions of a search without words', () => {
+    expect(spyText(search('', false, { extensions: ['mkv', '.avi'] }).query)).toBe('*.mkv *.avi');
+    expect(spyText(search('').query)).toBe(NO_WORDS);
+  });
+
+  it('opens a search for a row', () => {
+    expect(spySearch('some words')).toEqual({ pattern: 'some words' });
+    expect(spySearch('TTH:ABC')).toEqual({ pattern: 'ABC', fileType: 'tth' });
+    expect(spySearch(NO_WORDS)).toBeNull();
+  });
+});
+
+describe('SpyLog', () => {
+  it('has one row for each string, with its count and latest time', () => {
+    const log = new SpyLog();
+    log.add(search('a'), 10);
+    log.add(search('b', true), 11);
+    log.add(search('a'), 12);
+
+    expect(log.list()).toEqual([
+      { text: 'a', count: 2, time: 12 },
+      { text: 'b', count: 1, time: 11 },
+    ]);
+    expect(log.total).toBe(3);
+    expect(log.hits).toBe(1);
+    expect(log.hitRatio()).toBeCloseTo(1 / 3);
+  });
+
+  it('averages the searches of the last minute', () => {
+    const log = new SpyLog();
+    expect(log.hitRatio()).toBe(0);
+    for (let i = 0; i < 30; i++) {
+      log.add(search('a'), i);
+    }
+
+    expect(log.average()).toBe(0.5);
+    for (let i = 0; i < 59; i++) {
+      log.tick();
+    }
+
+    expect(log.average()).toBe(0.5);
+    log.tick();
+    expect(log.average()).toBe(0);
+  });
+
+  it('makes room by dropping the rarest and oldest string, never the new one', () => {
+    const log = new SpyLog();
+    log.add(search('often'), 0);
+    log.add(search('often'), 0);
+    for (let i = 1; i < MAX_ROWS; i++) {
+      log.add(search(`s${i}`), i);
+    }
+
+    log.add(search('new'), 1000);
+    const texts = log.list().map((r) => r.text);
+    expect(texts).toHaveLength(MAX_ROWS);
+    expect(texts).toContain('often');
+    expect(texts).toContain('new');
+    expect(texts).not.toContain('s1');
+  });
+});

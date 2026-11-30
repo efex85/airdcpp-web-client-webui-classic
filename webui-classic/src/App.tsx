@@ -17,6 +17,7 @@ import { useLocalSettings } from './store/localSettings';
 import { logout } from './store/session';
 import { AdlSearchView } from './views/AdlSearch';
 import { FavoriteHubs } from './views/FavoriteHubs';
+import { FavoriteUsers } from './views/FavoriteUsers';
 import { Filelist } from './views/Filelist';
 import { FileViewer } from './views/FileViewer';
 import { Home } from './views/home/Home';
@@ -25,6 +26,7 @@ import { Login, SigningIn } from './views/Login';
 import { PrivateChat } from './views/PrivateChat';
 import { Queue } from './views/Queue';
 import { SearchView } from './views/Search';
+import { SearchSpy } from './views/SearchSpy';
 import { SettingsView } from './views/settings/Settings';
 import { SystemLog } from './views/SystemLog';
 import { Transfers } from './views/Transfers';
@@ -38,6 +40,10 @@ const WindowContent = ({ tabKey, active }: { tabKey: string; active: boolean }) 
       return <SystemLog active={active} />;
     case 'favorites':
       return <FavoriteHubs />;
+    case 'favorite_users':
+      return <FavoriteUsers active={active} />;
+    case 'spy':
+      return <SearchSpy />;
     case 'queue':
       return <Queue />;
     case 'transfers':

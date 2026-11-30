@@ -17,8 +17,9 @@ RUN npm run build
 # daemon-hubcommands.patch (hub user commands), daemon-system-uptime.patch (system uptime for the Home page),
 # daemon-user-data.patch (syncing web UI data between devices), daemon-emoticon-packs.patch (emoticon packs from the
 # configuration directory), daemon-failed-connections.patch (failed transfers don't stay in the transfer list),
-# daemon-adl-search.patch (ADL Search, and a crash fix for file lists) and daemon-hub-reconnect.patch (a crash fix
-# for hub reconnects) were made against this exact upstream commit (2.14.1b-91) and are applied in this order.
+# daemon-adl-search.patch (ADL Search, and a crash fix for file lists), daemon-hub-reconnect.patch (a crash fix
+# for hub reconnects) and daemon-favorite-users.patch (favorite users) were made against this exact upstream commit
+# (2.14.1b-91) and are applied in this order.
 FROM debian:${distro} AS daemon-build
 ARG daemon_repo="https://github.com/airdcpp-web/airdcpp-webclient.git"
 ARG daemon_ref="e330cf88efaeea67768630b5c888dfd989563cdc"
@@ -51,6 +52,8 @@ COPY daemon-adl-search.patch /tmp/daemon-adl-search.patch
 RUN git apply --check /tmp/daemon-adl-search.patch && git apply /tmp/daemon-adl-search.patch
 COPY daemon-hub-reconnect.patch /tmp/daemon-hub-reconnect.patch
 RUN git apply --check /tmp/daemon-hub-reconnect.patch && git apply /tmp/daemon-hub-reconnect.patch
+COPY daemon-favorite-users.patch /tmp/daemon-favorite-users.patch
+RUN git apply --check /tmp/daemon-favorite-users.patch && git apply /tmp/daemon-favorite-users.patch
 
 # The version string normally ends with the suffix that git adds to a modified tree ("-d", e.g. 2.14.1b-91-ge330-d).
 # It is removed by default (empty), giving e.g. 2.14.1b-91-ge330. To add one, use --build-arg version_suffix=-xl

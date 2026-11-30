@@ -22,6 +22,7 @@ import { useFollowBottom } from '../lib/useFollowBottom';
 import { useIsMobile } from '../lib/useIsMobile';
 import { reportError, toast, useApp } from '../store/app';
 import { useEmoji } from '../store/emoji';
+import { useUserFlags } from '../store/favoriteUsers';
 import { socket } from '../store/session';
 import { openMenu, type MenuEntry, type MenuPosition } from '../store/ui';
 import { EmojiPicker } from './Emoji';
@@ -68,10 +69,11 @@ const Nick = ({ user, hubId, insert, children }: NickProps) => {
   };
 
   const mobile = useIsMobile();
+  const flags = useUserFlags(user);
   return (
     <button
       type="button"
-      className={nickClass(user.flags)}
+      className={nickClass(flags)}
       onContextMenu={menu}
       onClick={(e) => (mobile ? menu(e) : insert(user.nick))}
     >

@@ -13,6 +13,7 @@ import type {
   Transfer,
   ViewFile,
 } from '../api/types';
+import { hasAccess } from '../lib/access';
 import { awayState } from '../lib/away';
 import { load, save } from '../lib/storage';
 import { loadFavoriteDirectories } from '../actions/download';
@@ -47,6 +48,7 @@ import {
 import { showUserIcon } from './appIcon';
 import { showUserColors } from './theme';
 import { resetEmoji } from './emoji';
+import { favoriteUsers } from './favoriteUsers';
 import { LiveList } from './live';
 import { syncNotifications } from './notifications';
 import { requestPermission } from '../lib/browserNotification';
@@ -138,6 +140,27 @@ const syncLiveList = async <T extends { id: number | string }>(
     socket.listen(module, events.removed, (data: T) => list.remove(data.id)),
   ]);
   await list.load(() => socket.get<T[]>(fetchPath));
+};
+
+const syncFavoriteUsers = async () => {
+  favoriteUsers.clear();
+  if (!hasAccess('settings_view')) {
+    return;
+  }
+
+  try {
+    await syncLiveList(
+      favoriteUsers,
+      'users',
+      { added: 'favorite_user_added', updated: 'favorite_user_updated', removed: 'favorite_user_removed' },
+      'users/favorites',
+    );
+  } catch (e) {
+    // A client without the patch doesn't have them
+    if ((e as ApiError).code !== 404) {
+      throw e;
+    }
+  }
 };
 
 const syncEvents = async () => {
@@ -275,6 +298,7 @@ const initialSync = async () => {
       { added: 'favorite_hub_created', updated: 'favorite_hub_updated', removed: 'favorite_hub_removed' },
       `favorite_hubs/0/${ALL}`,
     ),
+    syncFavoriteUsers(),
     syncEvents(),
     syncStats(),
     syncNotifications(socket, isUserActive),

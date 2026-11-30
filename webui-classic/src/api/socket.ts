@@ -207,11 +207,12 @@ export class ApiSocket {
     return remove;
   }
 
-  /** Removes the server-side subscriptions of a session that is no longer shown */
-  async unlisten(module: string, events: string[], entityId: string | number): Promise<void> {
+  /** Removes server-side subscriptions that aren't needed anymore, e.g. those of a closed session */
+  async unlisten(module: string, events: string[], entityId?: string | number): Promise<void> {
     await Promise.all(
       events.map(async (event) => {
-        const path = `${module}/${entityId}/listeners/${event}`;
+        const path =
+          entityId === undefined ? `${module}/listeners/${event}` : `${module}/${entityId}/listeners/${event}`;
         if (this.subscribed.delete(path)) {
           await this.delete(path).catch(() => undefined); // The session may be gone already
         }

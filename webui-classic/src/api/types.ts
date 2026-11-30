@@ -289,6 +289,18 @@ export interface SearchResult {
   dupe: Dupe | null;
 }
 
+/** A search of another user, as received from a hub */
+export interface IncomingSearch {
+  query: {
+    /** The words, or the TTH of a TTH search */
+    pattern: string;
+    file_type: 'any' | 'file' | 'directory' | 'tth';
+    extensions: string[];
+  };
+  /** The own files that match */
+  results: unknown[];
+}
+
 export interface UserSearchResult {
   id: number;
   name: string;
@@ -301,6 +313,27 @@ export interface UserSearchResult {
   slots: { str: string; free: number; total: number };
   ip: { str: string };
   time: number;
+}
+
+/** An entry of the favorite users of the client (daemon-favorite-users.patch) */
+export interface FavoriteUser {
+  /** CID */
+  id: string;
+  user: HintedUser;
+  /** Nick and hub from the time the user was added, or from the latest start of the client */
+  nick: string;
+  hub_url: string;
+  online: boolean;
+  /** When the user went offline the last time; 0 if not known */
+  last_seen: number;
+  description: string;
+  auto_grant: boolean;
+  override_limiter: boolean;
+  /** Bytes queued from the user */
+  queued: number;
+  share_size: number | null;
+  tag: string | null;
+  ip: string | null;
 }
 
 export interface FavoriteHub {
