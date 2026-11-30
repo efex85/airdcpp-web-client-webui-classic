@@ -293,6 +293,8 @@ export interface SearchResult {
 export interface IncomingSearch {
   /** The hub that passed the search on */
   hub: { hub_url: string; name: string };
+  /** Who searches; null in NMDC hubs, for which the client doesn't tell it */
+  user: { cid: string; nick: string } | null;
   query: {
     /** The words, or the TTH of a TTH search */
     pattern: string;

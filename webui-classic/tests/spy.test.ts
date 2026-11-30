@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { IncomingSearch } from '../src/api/types';
-import { hubNames, MAX_ROWS, NO_WORDS, SpyLog, spySearch, spyText } from '../src/lib/spy';
+import { hubNames, MAX_ROWS, MAX_USERS, NO_WORDS, SpyLog, spySearch, spyText, userNames } from '../src/lib/spy';
 
 const hub = (name: string) => ({ hub_url: `adc://${name}:511`, name });
 
 const search = (pattern: string, hit = false, extra: Partial<IncomingSearch['query']> = {}): IncomingSearch => ({
   hub: hub('one'),
+  user: null,
   query: { pattern, file_type: 'any', extensions: [], ...extra },
   results: hit ? [{}] : [],
 });
@@ -35,10 +36,11 @@ describe('SpyLog', () => {
     log.add(search('b', true), 11);
     log.add(search('a'), 12);
 
-    const one = { url: 'adc://one:511', name: 'one' };
+    const one = { id: 'adc://one:511', name: 'one' };
+    const rest = { hubs: [one], users: [], moreUsers: false };
     expect(log.list()).toEqual([
-      { text: 'a', count: 2, hubs: [one], time: 12 },
-      { text: 'b', count: 1, hubs: [one], time: 11 },
+      { text: 'a', count: 2, time: 12, ...rest },
+      { text: 'b', count: 1, time: 11, ...rest },
     ]);
     expect(log.total).toBe(3);
     expect(log.hits).toBe(1);
@@ -59,6 +61,39 @@ describe('SpyLog', () => {
     // A hub that changes its name stays one hub
     log.add({ ...search('a'), hub: { ...hub('two'), name: 'Second' } }, 4);
     expect(hubNames(log.list()[0]!)).toBe('Second, one');
+  });
+
+  it('lists the users who searched, the latest first, each of them once', () => {
+    const log = new SpyLog();
+    const by = (cid: string, nick = cid) => log.add({ ...search('a'), user: { cid, nick } }, 0);
+    const listed = () => userNames(log.list()[0]!);
+    by('anna');
+    by('bert');
+    by('anna', 'Anna');
+    expect(listed()).toBe('Anna, bert');
+
+    // A search without a user (NMDC) changes nothing here
+    log.add(search('a'), 0);
+    expect(listed()).toBe('Anna, bert');
+    expect(log.list()[0]!.count).toBe(4);
+  });
+
+  it('lists only the latest users of a string that many search for', () => {
+    const log = new SpyLog();
+    const by = (i: number) => log.add({ ...search('a'), user: { cid: `${i}`, nick: `u${i}` } }, 0);
+    for (let i = 1; i <= MAX_USERS; i++) {
+      by(i);
+    }
+
+    expect(userNames(log.list()[0]!)).not.toContain('…');
+    by(MAX_USERS + 1);
+    const row = log.list()[0]!;
+    expect(row.users).toHaveLength(MAX_USERS);
+    expect(userNames(row)).toMatch(/^u11, u10, .*, u2, …$/);
+
+    // The mark stays when a listed user searches again
+    by(5);
+    expect(userNames(log.list()[0]!)).toMatch(/^u5, u11, .*, …$/);
   });
 
   it('averages the searches of the last minute', () => {

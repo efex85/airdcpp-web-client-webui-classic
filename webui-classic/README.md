@@ -572,8 +572,11 @@ the search string, how many times it has arrived and when it arrived last. TTH s
 search without words as its file extensions. Double-click a row, or choose **Search** in its menu, to search for the
 same thing yourself.
 
-The **Hub** column, which the Windows client doesn't have, shows the hubs that the string has arrived from, the latest
-first. Who searched isn't shown.
+Two columns that the Windows client doesn't have show where the string has arrived from, the latest first:
+
+- **User**: the nicks of those who searched for it, for ADC and ADCS hubs. At most 10 are listed; **…** means that
+  there have been more. It is empty for NMDC hubs, for which the client doesn't tell who searches.
+- **Hub**: the hubs.
 
 Below the list are the number of searches (**Total**), the searches per second during the last minute (**Average**),
 the searches that matched your own files (**Hit count**) and their share (**Hit ratio**). **Ignore TTH searches**
