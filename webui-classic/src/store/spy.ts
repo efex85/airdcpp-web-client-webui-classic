@@ -22,7 +22,7 @@ interface SpyState {
 
 const EMPTY = { rows: [], total: 0, hits: 0, hitRatio: 0, average: 0 };
 
-export const useSpy = create<SpyState>(() => ({ ...EMPTY, ignoreTth: load('spyIgnoreTth', false) }));
+export const useSpy = create<SpyState>(() => ({ ...EMPTY, ignoreTth: load('spyIgnoreTth', true) }));
 
 export const setIgnoreTth = (ignoreTth: boolean) => {
   useSpy.setState({ ignoreTth });

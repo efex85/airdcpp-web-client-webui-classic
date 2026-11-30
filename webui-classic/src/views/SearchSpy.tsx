@@ -3,13 +3,22 @@ import { copyText, openSearch } from '../actions';
 import { DataTable, type Column, type RowMenu } from '../components/DataTable';
 import { useAccess } from '../lib/access';
 import { formatTime } from '../lib/format';
-import { spySearch, type SpyRow } from '../lib/spy';
+import { hubNames, spySearch, type SpyRow } from '../lib/spy';
 import { setIgnoreTth, useSpy } from '../store/spy';
 
 const COLUMNS: Column<SpyRow>[] = [
   { id: 'string', title: 'Search string', width: 420, value: (r) => r.text },
   { id: 'count', title: 'Count', width: 70, align: 'right', mobile: 'right', value: (r) => r.count },
   { id: 'time', title: 'Time', width: 90, mobile: 'detail', value: (r) => r.time, render: (r) => formatTime(r.time) },
+  {
+    id: 'hub',
+    title: 'Hub',
+    width: 260,
+    mobile: 'detail',
+    value: hubNames,
+    // All of them can be read when they don't fit
+    render: (r) => <span title={hubNames(r)}>{hubNames(r)}</span>,
+  },
 ];
 
 const search = (row: SpyRow) => {

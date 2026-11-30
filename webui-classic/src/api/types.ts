@@ -291,6 +291,8 @@ export interface SearchResult {
 
 /** A search of another user, as received from a hub */
 export interface IncomingSearch {
+  /** The hub that passed the search on */
+  hub: { hub_url: string; name: string };
   query: {
     /** The words, or the TTH of a TTH search */
     pattern: string;

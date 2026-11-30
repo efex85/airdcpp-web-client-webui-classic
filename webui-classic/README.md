@@ -572,9 +572,13 @@ the search string, how many times it has arrived and when it arrived last. TTH s
 search without words as its file extensions. Double-click a row, or choose **Search** in its menu, to search for the
 same thing yourself.
 
+The **Hub** column, which the Windows client doesn't have, shows the hubs that the string has arrived from, the latest
+first. Who searched isn't shown.
+
 Below the list are the number of searches (**Total**), the searches per second during the last minute (**Average**),
 the searches that matched your own files (**Hit count**) and their share (**Hit ratio**). **Ignore TTH searches**
-leaves them out of the list and the numbers from then on.
+leaves them out of the list and the numbers from then on. It is ticked until you untick it; each browser remembers
+your choice.
 
 Searches are only collected while the window is open (it doesn't have to be shown). Closing it empties the list.
 It holds 500 search strings; when it is full, the one with the fewest searches makes room. It needs the permission

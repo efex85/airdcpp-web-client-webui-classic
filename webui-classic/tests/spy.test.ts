@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { IncomingSearch } from '../src/api/types';
-import { MAX_ROWS, NO_WORDS, SpyLog, spySearch, spyText } from '../src/lib/spy';
+import { hubNames, MAX_ROWS, NO_WORDS, SpyLog, spySearch, spyText } from '../src/lib/spy';
+
+const hub = (name: string) => ({ hub_url: `adc://${name}:511`, name });
 
 const search = (pattern: string, hit = false, extra: Partial<IncomingSearch['query']> = {}): IncomingSearch => ({
+  hub: hub('one'),
   query: { pattern, file_type: 'any', extensions: [], ...extra },
   results: hit ? [{}] : [],
 });
@@ -32,13 +35,30 @@ describe('SpyLog', () => {
     log.add(search('b', true), 11);
     log.add(search('a'), 12);
 
+    const one = { url: 'adc://one:511', name: 'one' };
     expect(log.list()).toEqual([
-      { text: 'a', count: 2, time: 12 },
-      { text: 'b', count: 1, time: 11 },
+      { text: 'a', count: 2, hubs: [one], time: 12 },
+      { text: 'b', count: 1, hubs: [one], time: 11 },
     ]);
     expect(log.total).toBe(3);
     expect(log.hits).toBe(1);
     expect(log.hitRatio()).toBeCloseTo(1 / 3);
+  });
+
+  it('lists the hubs of a string, the latest first, each of them once', () => {
+    const log = new SpyLog();
+    const from = (name: string, time: number) => log.add({ ...search('a'), hub: hub(name) }, time);
+    from('one', 1);
+    from('two', 2);
+    expect(hubNames(log.list()[0]!)).toBe('two, one');
+
+    from('one', 3);
+    expect(hubNames(log.list()[0]!)).toBe('one, two');
+    expect(log.list()[0]!.count).toBe(3);
+
+    // A hub that changes its name stays one hub
+    log.add({ ...search('a'), hub: { ...hub('two'), name: 'Second' } }, 4);
+    expect(hubNames(log.list()[0]!)).toBe('Second, one');
   });
 
   it('averages the searches of the last minute', () => {
