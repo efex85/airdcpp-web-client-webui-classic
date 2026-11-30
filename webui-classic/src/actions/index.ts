@@ -367,7 +367,7 @@ export const closeWindow = async (key: string) => {
   }
 };
 
-export const showWindow = (key: 'home' | 'syslog' | 'favorites' | 'queue' | 'transfers' | 'adl') => {
+export const showWindow = (key: 'home' | 'syslog' | 'favorites' | 'queue' | 'transfers' | 'adl' | 'settings') => {
   openTab(key);
   activate(key);
 };

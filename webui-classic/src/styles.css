@@ -247,6 +247,26 @@ textarea[aria-invalid='true'] {
   background: var(--border-strong);
 }
 
+/* Unread warnings and errors of the system log, on the buttons that open it */
+.tool.log {
+  position: relative;
+}
+
+.log-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  background: var(--orange);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--chrome);
+}
+
+.log-dot.error {
+  background: var(--red);
+}
+
 /* The Away button of the Windows client: pressed in while away, with a "z" if the client turned it on by itself */
 .tool.away {
   position: relative;
@@ -3355,6 +3375,11 @@ textarea.notes {
   .quick-icon .away-idle {
     top: -3px;
     right: -1px;
+  }
+
+  .quick-icon .log-dot {
+    top: -2px;
+    right: 1px;
   }
 
   .quick-title {

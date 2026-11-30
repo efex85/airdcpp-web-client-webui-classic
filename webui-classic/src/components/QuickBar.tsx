@@ -17,11 +17,13 @@ import type { ReactNode } from 'react';
 import { openOwnList, openUnusedSearch, quickConnect, refreshShare, showWindow } from '../actions';
 import { toggleAway } from '../actions/mainMenu';
 import { AWAY_HINTS } from '../lib/away';
+import { LOG_ALERT_HINTS } from '../lib/logAlert';
 import { quickButtons, type QuickFunctionId } from '../lib/quickAccess';
 import { activate, lastUsedWindow, useApp, windowType, type WindowType } from '../store/app';
 import { quickDoc, useDoc } from '../store/docs';
 import { openSettings } from '../store/settingsNav';
 import { AwayIcon } from './AwayIcon';
+import { LogDot, useLogAlert } from './LogDot';
 
 const SIZE = 20;
 
@@ -67,6 +69,7 @@ export const QuickBar = ({ onOpen }: { onOpen: () => void }) => {
   const homeEnabled = useApp((s) => s.homeEnabled);
   const canGoBack = useApp(() => !!lastUsedWindow());
   const shown = quickButtons(useDoc(quickDoc));
+  const logAlert = useLogAlert();
   if (!shown.length) {
     return null;
   }
@@ -75,11 +78,12 @@ export const QuickBar = ({ onOpen }: { onOpen: () => void }) => {
     <nav className="drawer-quick" aria-label="Quick access">
       {shown.map(({ id, short, name }) => {
         const button = BUTTONS[id];
+        const alert = id === 'syslog' ? logAlert : null;
         return (
           <button
             key={id}
             type="button"
-            title={id === 'away' ? AWAY_HINTS[away] : name}
+            title={id === 'away' ? AWAY_HINTS[away] : alert ? LOG_ALERT_HINTS[alert] : name}
             aria-pressed={id === 'away' ? away !== 'off' : undefined}
             aria-current={button.window && active === button.window ? 'page' : undefined}
             disabled={(id === 'home' && !homeEnabled) || (id === 'last_window' && !canGoBack)}
@@ -91,7 +95,10 @@ export const QuickBar = ({ onOpen }: { onOpen: () => void }) => {
               }
             }}
           >
-            <span className="quick-icon">{id === 'away' ? <AwayIcon state={away} /> : button.icon}</span>
+            <span className="quick-icon">
+              {id === 'away' ? <AwayIcon state={away} /> : button.icon}
+              <LogDot alert={alert} />
+            </span>
             <span className="quick-title">{short}</span>
           </button>
         );

@@ -46,7 +46,7 @@ export const windowInfo = (
     case 'home':
       return { title: 'Home', icon: <House size={ICON} className="i-info" />, attention: null };
     case 'syslog': {
-      const unread = state.logCounts?.unread as Record<string, number> | undefined;
+      const unread = state.logCounts?.unread;
       return {
         title: 'System log',
         icon: <ScrollText size={ICON} className="i-info" />,

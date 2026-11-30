@@ -26,10 +26,11 @@ import {
 } from '../actions';
 import { favoriteMenu, refreshMenu, toggleAway, toggleTransferPane } from '../actions/mainMenu';
 import { AWAY_HINTS } from '../lib/away';
+import { LOG_ALERT_HINTS } from '../lib/logAlert';
 import { useApp, windowId, windowType } from '../store/app';
-import { openSettings } from '../store/settingsNav';
 import { openMenu, type MenuEntry } from '../store/ui';
 import { AwayIcon } from './AwayIcon';
+import { LogDot, useLogAlert } from './LogDot';
 
 interface ButtonProps {
   title: string;
@@ -84,6 +85,7 @@ export const Toolbar = () => {
   const hubId = windowType(active) === 'hub' ? Number(windowId(active)) : null;
   const homeEnabled = useApp((s) => s.homeEnabled);
   const away = useApp((s) => s.away);
+  const logAlert = useLogAlert();
   const size = 18;
 
   return (
@@ -145,7 +147,14 @@ export const Toolbar = () => {
       />
       <Button
         title="System log"
-        icon={<ScrollText size={size} className="i-info" />}
+        hint={logAlert ? LOG_ALERT_HINTS[logAlert] : undefined}
+        className="log"
+        icon={
+          <>
+            <ScrollText size={size} className="i-info" />
+            <LogDot alert={logAlert} />
+          </>
+        }
         pressed={active === 'syslog'}
         onClick={() => toggleWindow('syslog')}
       />
@@ -166,7 +175,7 @@ export const Toolbar = () => {
         title="Settings"
         icon={<Settings size={size} />}
         pressed={active === 'settings'}
-        onClick={() => openSettings()}
+        onClick={() => toggleWindow('settings')}
       />
     </div>
   );

@@ -65,9 +65,10 @@ changed, depends on the permissions of the web user.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.
-- The toolbar buttons **Home**, **Favorite hubs**, **Download queue**, **ADL Search** and **System log** open their
-  window, or switch to it if it is open already. Click the button again while the window is shown to close it. The same
-  names in the menus, their keyboard shortcuts and the latest message in the status bar only show the window.
+- The toolbar buttons **Home**, **Favorite hubs**, **Download queue**, **ADL Search**, **System log** and
+  **Settings** open their window, or switch to it if it is open already. Click the button again while the window is
+  shown to close it; Settings asks first if it has unsaved changes. The same names in the menus, their keyboard
+  shortcuts and the latest message in the status bar only show the window.
 
 ## Away mode
 
@@ -217,6 +218,11 @@ a file hash aren't saved.
 
 Closing the System log window doesn't stop the log: messages that arrive meanwhile are there when you open it
 again, and the status bar keeps showing the latest one.
+
+A dot on the **System log** button of the toolbar tells you of messages that you haven't seen, also while the window is
+closed: red for errors, orange for warnings. Other messages give no dot. It goes away when you open the log, on all
+your devices, as the client keeps track of what has been read. Phones have no toolbar; there the dot is on the **Log**
+quick access button, if you have chosen it under **Settings → View → Mobile quick access**.
 
 The log belongs to the client, not to the browser, so it also goes on while the page is closed or you're logged out:
 
