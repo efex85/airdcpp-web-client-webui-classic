@@ -12,7 +12,7 @@ import {
   type QuickSlot,
 } from '../../../lib/quickAccess';
 import { withSearch } from '../../../lib/settingsSearch';
-import { quickDoc } from '../../../store/docs';
+import { quickDoc, tvDoc, useDoc } from '../../../store/docs';
 import { Note, Page, useDocForm } from '../form';
 import { SyncNote } from './personal';
 
@@ -30,6 +30,13 @@ const DEFINITIONS: SettingDefinition[] = QUICK_SLOTS.map((slot, index) => ({
 
 const QuickAccess = () => {
   const form = useDocForm(quickDoc);
+  const tvEnabled = useDoc(tvDoc).enabled;
+  const definitions = tvEnabled
+    ? DEFINITIONS
+    : DEFINITIONS.map((def) => ({
+        ...def,
+        options: def.options!.map((o) => (o.id === 'tv' ? { ...o, name: `${o.name} (disabled, no button)` } : o)),
+      }));
   return (
     <Page form={form}>
       <SyncNote doc={quickDoc} />
@@ -38,7 +45,7 @@ const QuickAccess = () => {
         places.
       </Note>
       <SettingFields
-        definitions={DEFINITIONS}
+        definitions={definitions}
         values={{ ...form.value }}
         onChange={(key, v) => form.update((value) => chooseQuick(value, key as QuickSlot, v as QuickChoice))}
       />

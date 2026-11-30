@@ -1,6 +1,7 @@
 // The main menu, also used by the toolbar and the small screen drawer
 import { removeCompleted } from '../views/Queue';
 import { activate, reportError, useApp, windowType } from '../store/app';
+import { tvDoc } from '../store/docs';
 import { favorites, logout, socket } from '../store/session';
 import { confirm, showDialog, type MenuEntry } from '../store/ui';
 import { save } from '../lib/storage';
@@ -117,6 +118,7 @@ export const viewMenu = (): MenuEntry[] => [
   { label: 'Transfers', keys: activeKeys('transfers'), onClick: () => showWindow('transfers') },
   { label: 'ADL Search', keys: activeKeys('adl'), onClick: () => showWindow('adl') },
   { label: 'Search Spy', onClick: () => showWindow('spy') },
+  ...(tvDoc.value.enabled ? [{ label: 'TV schedule', onClick: () => showWindow('tv') }] : []),
   { label: 'New search', keys: activeKeys('search'), onClick: () => openSearch() },
   'separator',
   {

@@ -9,7 +9,8 @@ A Debian based Docker image of AirDC++ Web Client with:
 2. **Hub user commands** in the hub and user-list menus (what the Windows client shows when you
    right-click a hub or a user) – `daemon-hubcommands.patch`
 3. **System uptime** on the Home page of the web UI – `daemon-system-uptime.patch`
-4. **Syncing between devices** of the Home widgets, notes, colors, emoji, shortcuts and startup choices of the web UI –
+4. **Syncing between devices** of the Home widgets, notes, colors, emoji, shortcuts, startup choices and TV schedule
+   settings of the web UI –
    `daemon-user-data.patch`
 5. **Emoticon packs** for the chats of the web UI, read from the configuration directory –
    `daemon-emoticon-packs.patch`
@@ -38,6 +39,10 @@ A Debian based Docker image of AirDC++ Web Client with:
 - Downloads with a priority of your choice, and downloads of the whole folder that a search result is in.
 - **Favorite users**: a list with their descriptions, automatic slot granting and speed limit override.
 - **Search Spy**: the searches that other users make, as they arrive.
+- **TV schedule**: the TV episodes of today, this week, this month and next month from
+  [TVmaze](https://www.tvmaze.com), in your local time or a time zone of your choice, with filters and a hub search
+  for an episode (with `1080p` or another text added). It can be disabled in the settings. The browser contacts TVmaze
+  while this window is shown.
 - Your own colors and color sets, tab highlights per event, text sizes, chat font and timestamps.
 - The toolbar refreshes the whole share, the incoming folders or a single shared folder.
 - Chat commands are passed to the client, so extensions that add `/commands` can react to them.

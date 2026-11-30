@@ -12,6 +12,7 @@ import {
   Search,
   Settings,
   Star,
+  Tv,
   UserStar,
   X,
   Zap,
@@ -30,6 +31,7 @@ import { favoriteMenu, refreshMenu, toggleAway, toggleTransferPane } from '../ac
 import { AWAY_HINTS } from '../lib/away';
 import { LOG_ALERT_HINTS } from '../lib/logAlert';
 import { useApp, windowId, windowType } from '../store/app';
+import { tvDoc, useDoc } from '../store/docs';
 import { openMenu, type MenuEntry } from '../store/ui';
 import { AwayIcon } from './AwayIcon';
 import { LogDot, useLogAlert } from './LogDot';
@@ -86,6 +88,7 @@ export const Toolbar = () => {
   const showTransfers = useApp((s) => s.showTransfers);
   const hubId = windowType(active) === 'hub' ? Number(windowId(active)) : null;
   const homeEnabled = useApp((s) => s.homeEnabled);
+  const tvEnabled = useDoc(tvDoc).enabled;
   const away = useApp((s) => s.away);
   const logAlert = useLogAlert();
   const size = 18;
@@ -146,6 +149,14 @@ export const Toolbar = () => {
         pressed={active === 'spy'}
         onClick={() => toggleWindow('spy')}
       />
+      {tvEnabled && (
+        <Button
+          title="TV schedule"
+          icon={<Tv size={size} className="i-info" />}
+          pressed={active === 'tv'}
+          onClick={() => toggleWindow('tv')}
+        />
+      )}
       <Button
         title="Show the transfer pane"
         icon={<ArrowDownUp size={size} className="i-up" />}

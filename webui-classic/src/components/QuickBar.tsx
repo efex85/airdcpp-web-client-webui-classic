@@ -12,6 +12,7 @@ import {
   Search,
   Settings,
   Star,
+  Tv,
   UserStar,
   Zap,
 } from 'lucide-react';
@@ -22,7 +23,7 @@ import { AWAY_HINTS } from '../lib/away';
 import { LOG_ALERT_HINTS } from '../lib/logAlert';
 import { quickButtons, type QuickFunctionId } from '../lib/quickAccess';
 import { activate, lastUsedWindow, useApp, windowType, type WindowType } from '../store/app';
-import { quickDoc, useDoc } from '../store/docs';
+import { quickDoc, tvDoc, useDoc } from '../store/docs';
 import { openSettings } from '../store/settingsNav';
 import { AwayIcon } from './AwayIcon';
 import { LogDot, useLogAlert } from './LogDot';
@@ -63,6 +64,7 @@ const BUTTONS: Record<QuickFunctionId, Button> = {
   },
   adl: { icon: <ListFilter size={SIZE} className="i-search" />, run: () => showWindow('adl'), window: 'adl' },
   spy: { icon: <Radar size={SIZE} className="i-search" />, run: () => showWindow('spy'), window: 'spy' },
+  tv: { icon: <Tv size={SIZE} className="i-info" />, run: () => showWindow('tv'), window: 'tv' },
   settings: { icon: <Settings size={SIZE} />, run: () => openSettings(), window: 'settings' },
   own_list: { icon: <FolderOpen size={SIZE} className="i-folder" />, run: openOwnList },
   quick_connect: { icon: <Zap size={SIZE} className="i-warn" />, run: quickConnect },
@@ -76,7 +78,9 @@ export const QuickBar = ({ onOpen }: { onOpen: () => void }) => {
   const active = useApp((s) => windowType(s.active));
   const homeEnabled = useApp((s) => s.homeEnabled);
   const canGoBack = useApp(() => !!lastUsedWindow());
-  const shown = quickButtons(useDoc(quickDoc));
+  const tvEnabled = useDoc(tvDoc).enabled;
+  // A button for something that is disabled is left out
+  const shown = quickButtons(useDoc(quickDoc)).filter(({ id }) => id !== 'tv' || tvEnabled);
   const logAlert = useLogAlert();
   if (!shown.length) {
     return null;

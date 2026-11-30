@@ -54,7 +54,18 @@ interface Props<T> {
   rowClass?: (item: T) => string | undefined;
   groups?: Group[];
   groupOf?: (item: T) => string;
+  /**
+   * The list is shown from this group on (null: from its top), also while items are added above, until the user
+   * uses the list
+   */
+  startAtGroup?: string | null;
+  /** A change of this value (another filter) shows the list from there again */
+  restartKey?: string;
+  /** The column that names an item, if that isn't the first one: it has the icon and is the title on small screens */
+  nameColumn?: string;
   defaultSort?: SortState;
+  /** Called with the columns that are shown */
+  onColumns?: (columns: string[]) => void;
   menu?: (items: T[]) => RowMenu;
   onActivate?: (item: T) => void;
   onDelete?: (items: T[]) => void;
@@ -107,6 +118,10 @@ export function DataTable<T>({
   rowClass,
   groups,
   groupOf,
+  startAtGroup,
+  restartKey,
+  nameColumn,
+  onColumns,
   defaultSort,
   menu,
   onActivate,
@@ -137,6 +152,8 @@ export function DataTable<T>({
   const typed = useRef({ text: '', at: 0 });
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
+  /** Following the start group: where the list was last put, and whether the user has taken over */
+  const follow = useRef({ top: 0, ended: false });
 
   const update = (change: Partial<Preferences>) =>
     setPreferences((old) => {
@@ -145,9 +162,15 @@ export function DataTable<T>({
       return next;
     });
 
+  const naming = columns.find((c) => c.id === nameColumn) ?? columns[0];
+  // The column with the names can't be hidden
   const visibleColumns = columns.filter(
-    (c, i) => i === 0 || !(preferences.hidden?.[c.id] ?? c.defaultHidden ?? false),
+    (c) => c === naming || !(preferences.hidden?.[c.id] ?? c.defaultHidden ?? false),
   );
+  const shown = visibleColumns.map((c) => c.id).join(' ');
+  useEffect(() => {
+    onColumns?.(shown.split(' '));
+  }, [shown]);
   const fit = !!fitNames && preferences.fit !== false;
   const [fonts, setFonts] = useState({ title: '', detail: '', right: '' });
   /** The list is wider than its window */
@@ -164,7 +187,7 @@ export function DataTable<T>({
         return 0;
       }
 
-      const names = widest(items, (item) => [text(columns[0], item)], fonts.title);
+      const names = widest(items, (item) => [text(naming, item)], fonts.title);
       if (!mobile || !fonts.detail) {
         return Math.min(MAX_FITTED, names);
       }
@@ -193,7 +216,7 @@ export function DataTable<T>({
   // Widths are stored for the normal text size
   const width = (c: Column<T>) => {
     const chosen = Math.round((preferences.widths?.[c.id] ?? c.width) * scale);
-    return c === columns[0] && longest && !mobile ? Math.max(chosen, longest + NAME_EXTRA) : chosen;
+    return c === naming && longest && !mobile ? Math.max(chosen, longest + NAME_EXTRA) : chosen;
   };
   const totalWidth = visibleColumns.reduce((sum, c) => sum + width(c), 0);
 
@@ -280,6 +303,23 @@ export function DataTable<T>({
     scroller.current!.scrollLeft = 0;
   }, [scrollKey]);
 
+  useLayoutEffect(() => {
+    follow.current.ended = false;
+  }, [restartKey]);
+
+  useLayoutEffect(() => {
+    if (startAtGroup === undefined || follow.current.ended) {
+      return;
+    }
+
+    const index = startAtGroup === null ? 0 : rows.findIndex((r) => r.key === `group:${startAtGroup}`);
+    if (index !== -1) {
+      const el = scroller.current!;
+      el.scrollTop = index * rowHeight;
+      follow.current.top = el.scrollTop;
+    }
+  }, [rows, startAtGroup, restartKey, rowHeight]);
+
   /* Menus */
 
   const showRowMenu = (position: MenuPosition, targets: T[], title?: string) => {
@@ -292,7 +332,7 @@ export function DataTable<T>({
   };
 
   const menuTitle = (targets: T[]) =>
-    targets.length === 1 ? String(columns[0].value(targets[0])) : `${targets.length} items`;
+    targets.length === 1 ? String(naming.value(targets[0])) : `${targets.length} items`;
 
   /** Selects the row (unless it already is a part of the selection) and opens its menu */
   const contextAt = (key: string, position: MenuPosition) => {
@@ -439,7 +479,7 @@ export function DataTable<T>({
       const offset = text.length === 1 && selection.cursor !== null ? 1 : 0;
       for (let i = 0; i < order.length; i++) {
         const key = order[(from + offset + i) % order.length];
-        if (String(columns[0].value(byKey.get(key)!)).toLowerCase().startsWith(text)) {
+        if (String(naming.value(byKey.get(key)!)).toLowerCase().startsWith(text)) {
           setSelection(select(selection, order, key));
           reveal(key);
           break;
@@ -471,7 +511,7 @@ export function DataTable<T>({
             'separator' as const,
           ]
         : []),
-      ...columns.slice(1).map((c): MenuEntry => {
+      ...columns.filter((c) => c !== naming).map((c): MenuEntry => {
         const visible = visibleColumns.includes(c);
         return {
           label: c.title,
@@ -489,7 +529,7 @@ export function DataTable<T>({
 
   /** Back to a name column that follows the longest name */
   const showFullNames = () => {
-    const { [columns[0].id]: _, ...widths } = preferences.widths ?? {};
+    const { [naming.id]: _, ...widths } = preferences.widths ?? {};
     update({ fit: undefined, widths });
   };
 
@@ -497,7 +537,7 @@ export function DataTable<T>({
     <span
       className="th-resize"
       onClick={(e) => e.stopPropagation()}
-      onDoubleClick={() => fitNames && column === columns[0] && showFullNames()}
+      onDoubleClick={() => fitNames && column === naming && showFullNames()}
       onPointerDown={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -513,7 +553,7 @@ export function DataTable<T>({
 
           update({
             widths: { ...preferences.widths, [column.id]: Math.max(32, Math.round((event.clientX - origin) / scale)) },
-            ...(column === columns[0] && fitNames ? { fit: false } : {}),
+            ...(column === naming && fitNames ? { fit: false } : {}),
           });
         };
         handle.onlostpointercapture = () => {
@@ -607,8 +647,17 @@ export function DataTable<T>({
         aria-label={label}
         aria-multiselectable="true"
         aria-rowcount={rows.length}
-        onKeyDown={onKeyDown}
+        onKeyDown={(e) => {
+          follow.current.ended = true;
+          onKeyDown(e);
+        }}
+        onPointerDownCapture={() => (follow.current.ended = true)}
         onScroll={(e) => {
+          // A scroll bar or the wheel doesn't have to report anything else
+          if (Math.abs(e.currentTarget.scrollTop - follow.current.top) > 1) {
+            follow.current.ended = true;
+          }
+
           cancelPress();
           setViewport({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight });
         }}
@@ -707,7 +756,7 @@ export function DataTable<T>({
                     <>
                       {icon && <span className="row-icon">{icon(item)}</span>}
                       <span className="row-text">
-                        <span className="row-title">{renderCell(columns[0], item)}</span>
+                        <span className="row-title">{renderCell(naming, item)}</span>
                         <span className="row-detail">
                           {columns
                             .filter((c) => c.mobile === 'detail' && c.value(item) !== '')
@@ -732,7 +781,7 @@ export function DataTable<T>({
                       )}
                     </>
                   ) : (
-                    visibleColumns.map((c, i) => (
+                    visibleColumns.map((c) => (
                       <div
                         key={c.id}
                         role="gridcell"
@@ -740,7 +789,7 @@ export function DataTable<T>({
                         style={{ width: width(c) }}
                         title={typeof c.value(item) === 'string' ? String(c.value(item)) : undefined}
                       >
-                        {i === 0 && icon && <span className="row-icon">{icon(item)}</span>}
+                        {c === naming && icon && <span className="row-icon">{icon(item)}</span>}
                         <span className="cell">{renderCell(c, item)}</span>
                       </div>
                     ))

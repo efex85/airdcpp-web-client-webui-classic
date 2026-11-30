@@ -25,6 +25,7 @@ export type WindowType =
   | 'favorite_users'
   | 'adl'
   | 'spy'
+  | 'tv'
   | 'queue'
   | 'transfers'
   | 'settings'
@@ -84,7 +85,7 @@ export interface AppState {
 }
 
 /** Windows that are restored after reloading the page or logging in again */
-const STATIC_TABS = ['home', 'syslog', 'favorites', 'favorite_users', 'queue', 'adl', 'spy', 'settings'];
+const STATIC_TABS = ['home', 'syslog', 'favorites', 'favorite_users', 'queue', 'adl', 'spy', 'tv', 'settings'];
 
 const storedTabs = () => load<string[]>('tabs', []).filter((key) => STATIC_TABS.includes(key));
 
@@ -217,6 +218,13 @@ export const applyHomeSetting = (enabled: boolean) => {
     removeTab('home');
   } else if (!previous) {
     openTab('home', false);
+  }
+};
+
+/** Closes the TV schedule when it has been disabled (here or on another device) */
+export const applyTvSetting = (enabled: boolean) => {
+  if (!enabled) {
+    removeTab('tv');
   }
 };
 
