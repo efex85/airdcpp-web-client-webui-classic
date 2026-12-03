@@ -11,7 +11,7 @@ between devices, the emoticon packs, ADL Search and the favorite users need daem
 | Window           | Highlights                                                                                                                                                         |
 |------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Home             | system information, RSS feeds and notes                                                                                                                            |
-| Hubs             | chat with clickable magnet, release and web links, Tab nick completion, chat commands; password and redirect prompts                                               |
+| Hubs             | chat with clickable magnet, release and web links, Tab nick completion, `@` nick suggestions, chat commands; password and redirect prompts                                               |
 | User list        | operators/bots/users groups, column sorting and selection, filter, hub user commands                                                                               |
 | Private messages | including the transport encryption state                                                                                                                           |
 | Search           | type, size and excluded words, hub selection, sources of grouped results, priority, whole folders, view a file, find an NFO                                        |
@@ -382,6 +382,15 @@ client without the patch, everything is stored in the browser and the pages say 
 Running downloads are listed first, running uploads second and everything else below them, in the transfer pane and
 in the Transfers window. Sorting by a column orders the rows within these three parts. A transfer that has completed
 a part keeps its place for 3 seconds, as the next part usually follows right away.
+
+## Nick suggestions
+
+Typing `@` at the start of a word in the message line of a hub or private chat shows the nicks that match what
+follows it, up to 8, sorted by name. Nicks that start with the typed text come first, then those that start with it
+after `[tags]`, then those that contain it. **Up** and **Down** move through the list, **Enter** or **Tab** inserts
+`@Nick ` (and doesn't send the message), **Escape** closes the list until the next `@`, and a click or tap on an entry
+inserts it. The list also works in the middle of a message, with the caret right after the `@`. An `@` inside a word,
+such as in an e-mail address, does nothing. Tab completion without `@` works as before.
 
 ## Chat commands
 

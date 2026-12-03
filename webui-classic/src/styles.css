@@ -1228,6 +1228,45 @@ textarea[aria-invalid='true'] {
   line-height: 1.4;
 }
 
+/* Nick suggestions after "@" */
+
+.mention-list {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 4px;
+  z-index: 20;
+  min-width: min(calc(180px * var(--font-scale)), calc(100% - 8px));
+  max-width: calc(100% - 8px);
+  max-height: min(calc(220px * var(--font-scale)), 40vh);
+  max-height: min(calc(220px * var(--font-scale)), 40dvh);
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: var(--chrome);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+}
+
+.mention-list li {
+  padding: 3px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mention-list li[aria-selected='true'] {
+  background: var(--select);
+}
+
+@media (pointer: coarse) {
+  .mention-list li {
+    padding: 8px 10px;
+  }
+}
+
 /* Emoji */
 
 .emoticon {

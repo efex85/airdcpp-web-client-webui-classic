@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { getSocketUrl } from '../src/api/socket';
 import type { Highlight, OnlineUser } from '../src/api/types';
-import { completeNick, messageRequests, parseCommand } from '../src/lib/chat';
+import {
+  applyMention,
+  completeNick,
+  mentionMatches,
+  mentionQuery,
+  messageRequests,
+  parseCommand,
+} from '../src/lib/chat';
 import { formatDuration, formatSize, formatSpeed } from '../src/lib/format';
 import { isHubLink, isSafeLink, parseMagnet, splitHighlights } from '../src/lib/highlight';
 import { magnetLink } from '../src/lib/magnet';
@@ -135,5 +142,40 @@ describe('API address', () => {
     expect(url('/index.html', 'https:')).toBe('wss://nas:5600/api/v1/');
     expect(url('/dc/')).toBe('ws://nas:5600/dc/api/v1/');
     expect(url('/dc/index.html')).toBe('ws://nas:5600/dc/api/v1/');
+  });
+});
+
+describe('@ mentions', () => {
+  const nicks = ['Nolan', '[VIP]Nina', 'anna', 'Bob', 'Bob', 'Dan_nat'];
+
+  it('finds the @ at the start of a word', () => {
+    expect(mentionQuery('@', 1)).toEqual({ start: 0, query: '' });
+    expect(mentionQuery('hi @na', 6)).toEqual({ start: 3, query: 'na' });
+    expect(mentionQuery('hi @na', 5)).toEqual({ start: 3, query: 'n' });
+    expect(mentionQuery('a\n@x', 4)).toEqual({ start: 2, query: 'x' });
+  });
+
+  it('ignores an @ inside a word or followed by a space', () => {
+    expect(mentionQuery('mail@na', 7)).toBeNull();
+    expect(mentionQuery('@na ', 4)).toBeNull();
+    expect(mentionQuery('hello', 5)).toBeNull();
+    expect(mentionQuery('@a b', 1)).toEqual({ start: 0, query: '' });
+  });
+
+  it('matches the start of the nick first, then after [tags], then inside', () => {
+    expect(mentionMatches(nicks, 'n')).toEqual(['Nolan', '[VIP]Nina', 'anna', 'Dan_nat']);
+    expect(mentionMatches(nicks, 'NI')).toEqual(['[VIP]Nina']);
+    expect(mentionMatches(nicks, '')).toEqual(['anna', 'Bob', 'Dan_nat', 'Nolan', '[VIP]Nina'].sort((a, b) => a.localeCompare(b)));
+    expect(mentionMatches(nicks, 'zzz')).toEqual([]);
+    expect(mentionMatches(nicks, '', 2)).toHaveLength(2);
+  });
+
+  it('replaces the typed part with the nick', () => {
+    const mention = mentionQuery('hi @na there', 6)!;
+    const result = applyMention('hi @na there', mention, 6, 'Nolan');
+    expect(result.text).toBe('hi @Nolan there');
+    expect(result.caret).toBe(10);
+    const end = applyMention('@n', mentionQuery('@n', 2)!, 2, 'Nolan');
+    expect(end).toEqual({ text: '@Nolan ', caret: 7 });
   });
 });

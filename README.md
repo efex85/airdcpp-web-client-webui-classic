@@ -45,6 +45,7 @@ A Debian based Docker image of AirDC++ Web Client with:
   while this window is shown.
 - Your own colors and color sets, tab highlights per event, text sizes, chat font and timestamps.
 - The toolbar refreshes the whole share, the incoming folders or a single shared folder.
+- Typing `@` in a chat suggests nicks to complete.
 - Chat commands are passed to the client, so extensions that add `/commands` can react to them.
 - The settings of the official web UI, with a search box. Changes take effect when you save them.
 

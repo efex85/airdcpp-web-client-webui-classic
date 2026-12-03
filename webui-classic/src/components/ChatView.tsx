@@ -14,7 +14,15 @@ import { Send } from 'lucide-react';
 import { copyText, userMenu } from '../actions';
 import { remoteMenu } from '../actions/menus';
 import type { MessageWrapper, OnlineUser } from '../api/types';
-import { completeNick, messageRequests, parseCommand, type Completion } from '../lib/chat';
+import {
+  applyMention,
+  completeNick,
+  mentionMatches,
+  mentionQuery,
+  messageRequests,
+  parseCommand,
+  type Completion,
+} from '../lib/chat';
 import { insertEmoji, type EmoticonMatcher } from '../lib/emoji';
 import { Time } from './Time';
 import { nickClass, toHinted } from '../lib/user';
@@ -139,6 +147,25 @@ export const ChatView = ({ sessionKey, path, messages, hubId, nicks, disabled, a
   const completion = useRef<Completion['next'] | null>(null);
   const history = useRef<{ entries: string[]; index: number; draft: string }>({ entries: [], index: -1, draft: '' });
   const caret = useRef<number | null>(null);
+  // "@" suggestions: where the caret is, the highlighted entry and the "@" that was closed with Escape
+  const [pos, setPos] = useState(0);
+  const [selected, setSelected] = useState(0);
+  const [closed, setClosed] = useState<number | null>(null);
+  const mention = useMemo(() => mentionQuery(text, pos), [text, pos]);
+  const options = mention && mention.start !== closed && !disabled ? mentionMatches(nicks(), mention.query) : [];
+  const current = Math.min(selected, Math.max(0, options.length - 1));
+  const list = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    // The next "@" is a new one
+    if (!mention) {
+      setClosed(null);
+    }
+  }, [mention]);
+
+  useEffect(() => {
+    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [current, options]);
 
   useLayoutEffect(() => {
     const el = input.current!;
@@ -212,8 +239,38 @@ export const ChatView = ({ sessionKey, path, messages, hubId, nicks, disabled, a
     }
   };
 
+  const pick = (nick: string) => {
+    if (!mention) {
+      return;
+    }
+
+    const result = applyMention(text, mention, pos, nick);
+    completion.current = null;
+    caret.current = result.caret;
+    setPos(result.caret);
+    setSelected(0);
+    setText(result.text);
+    input.current?.focus({ preventScroll: true });
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
+    if (options.length && !e.nativeEvent.isComposing && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelected((current + (e.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length);
+        return;
+      } else if ((e.key === 'Enter' && !e.shiftKey) || (e.key === 'Tab' && !e.shiftKey)) {
+        e.preventDefault();
+        pick(options[current]);
+        return;
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setClosed(mention!.start);
+        return;
+      }
+    }
+
     if (e.key !== 'Tab' && e.key !== 'Shift') {
       completion.current = null;
     }
@@ -283,6 +340,21 @@ export const ChatView = ({ sessionKey, path, messages, hubId, nicks, disabled, a
           void send();
         }}
       >
+        {options.length > 0 && (
+          <ul ref={list} id="mention-list" className="mention-list" role="listbox" aria-label="Nicks">
+            {options.map((nick, i) => (
+              <li
+                key={nick}
+                role="option"
+                aria-selected={i === current}
+                onMouseDown={(e) => e.preventDefault()} // Keep the focus in the input
+                onClick={() => pick(nick)}
+              >
+                {nick}
+              </li>
+            ))}
+          </ul>
+        )}
         <textarea
           ref={input}
           rows={1}
@@ -290,10 +362,15 @@ export const ChatView = ({ sessionKey, path, messages, hubId, nicks, disabled, a
           aria-label="Message"
           disabled={disabled}
           enterKeyHint="send"
+          aria-autocomplete="list"
+          aria-controls={options.length ? 'mention-list' : undefined}
           onChange={(e) => {
             completion.current = null;
+            setPos(e.target.selectionStart);
+            setSelected(0);
             setText(e.target.value);
           }}
+          onSelect={(e) => setPos(e.currentTarget.selectionStart)}
           onKeyDown={onKeyDown}
         />
         {emoji.enabled && (
