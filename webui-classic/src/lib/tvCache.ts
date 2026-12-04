@@ -6,7 +6,7 @@ const DATABASE = 'airdcpp-classic-tv';
 const VERSION = 1;
 const STORE = 'days';
 /** Raised when the stored episodes change: older ones are then fetched again */
-const FORMAT = 2;
+const FORMAT = 3;
 
 const done = <T>(request: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {

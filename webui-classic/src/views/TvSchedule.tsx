@@ -1,4 +1,4 @@
-import { RefreshCw, SlidersHorizontal, Tv } from 'lucide-react';
+import { RefreshCw, SlidersHorizontal, Star, Tv, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { copyText, openSearch } from '../actions';
 import { DataTable, type Column, type RowMenu } from '../components/DataTable';
@@ -28,12 +28,23 @@ import {
   type TvRow,
 } from '../lib/tvSchedule';
 import { withQuality, zoneOf } from '../lib/tvSettings';
+import {
+  addShows,
+  isMine,
+  removeShows,
+  searchShows,
+  showIds,
+  showOf,
+  type MyShow,
+  type ShowResult,
+} from '../lib/tvShows';
 import { useIsMobile } from '../lib/useIsMobile';
-import { tvDoc, useDoc } from '../store/docs';
+import { myShowsDoc, tvDoc, useDoc } from '../store/docs';
 import {
   pauseSchedule,
   resetChoices,
   setChoice,
+  setMineOnly,
   setRange,
   setSources,
   shownEpisodes,
@@ -210,6 +221,106 @@ const ChoiceList = ({ field, title, close }: { field: ChoiceField; title: string
   );
 };
 
+const MyShowsDialog = ({ close }: { close: () => void }) => {
+  const shows = useDoc(myShowsDoc);
+  const ids = showIds(shows);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<ShowResult[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const find = async () => {
+    const text = query.trim();
+    if (!text || busy) {
+      return;
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      setResults(await searchShows(text));
+    } catch (e) {
+      setResults(null);
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = (show: MyShow) =>
+    myShowsDoc.set(ids.has(show.id) ? removeShows(shows, [show]) : addShows(shows, [show]));
+
+  const detail = (r: ShowResult) => [r.year, r.channel, r.status].filter(Boolean).join(' · ');
+
+  return (
+    <>
+      <div className="dialog-body tv-shows">
+        <form
+          className="tv-find"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void find();
+          }}
+        >
+          <input
+            type="search"
+            placeholder="Search TVmaze for a show to add..."
+            aria-label="Search for a show"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            autoFocus
+          />
+          <button type="submit" disabled={busy || !query.trim()}>
+            {busy ? 'Searching…' : 'Search'}
+          </button>
+        </form>
+        {error && (
+          <div className="tv-error" role="alert">
+            {error}
+          </div>
+        )}
+        {results && (
+          <>
+            <h4>Found</h4>
+            <ul className="tv-show-list" aria-label="Found shows">
+              {results.map((r) => (
+                <li key={r.id}>
+                  <span className="tv-show-name">
+                    {r.name} <span className="tv-count">{detail(r)}</span>
+                  </span>
+                  <button type="button" onClick={() => toggle(r)}>
+                    {ids.has(r.id) ? 'Remove' : 'Add'}
+                  </button>
+                </li>
+              ))}
+              {!results.length && <li className="tv-count">No shows found</li>}
+            </ul>
+          </>
+        )}
+        <h4>My shows ({shows.length})</h4>
+        <ul className="tv-show-list" aria-label="My shows">
+          {shows.map((s) => (
+            <li key={s.id}>
+              <span className="tv-show-name">{s.name}</span>
+              <button type="button" title="Remove from My shows" aria-label={`Remove ${s.name}`} onClick={() => toggle(s)}>
+                <X size={12} />
+              </button>
+            </li>
+          ))}
+          {!shows.length && (
+            <li className="tv-count">Nothing yet. Search for a show, or right-click an episode and choose Add.</li>
+          )}
+        </ul>
+      </div>
+      <div className="dialog-buttons">
+        <button type="button" onClick={close}>
+          Done
+        </button>
+      </div>
+    </>
+  );
+};
+
 const copyLine = (e: TvRow) => [e.show, episodeCode(e), e.name].filter(Boolean).join(' - ');
 
 export const TvSchedule = ({ active }: { active: boolean }) => {
@@ -218,6 +329,7 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
   const sources = useTv((s) => s.sources);
   const days = useTv((s) => s.days);
   const choices = useTv((s) => s.choices);
+  const mineOnly = useTv((s) => s.mineOnly);
   const progress = useTv((s) => s.progress);
   const error = useTv((s) => s.error);
   const all = useShownEpisodes();
@@ -229,6 +341,8 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
   const canSearch = useAccess()('search');
   const settings = useDoc(tvDoc);
   const zone = zoneOf(settings);
+  const myShows = useDoc(myShowsDoc);
+  const mine = useMemo(() => showIds(myShows), [myShows]);
 
   // A window that is opened again starts with today
   useEffect(() => () => setRange('today'), []);
@@ -246,7 +360,10 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
     };
   }, [active, range, sources, zone]);
 
-  const rows = useMemo(() => filterEpisodes(all, search, choices, columns), [all, search, choices, columns]);
+  const rows = useMemo(
+    () => filterEpisodes(mineOnly ? all.filter((e) => isMine(e, mine)) : all, search, choices, columns),
+    [all, search, choices, columns, mineOnly, mine],
+  );
   const groups = useMemo(
     () =>
       range === 'today' ? undefined : rangeDates(range, today).map((day) => ({ id: day, title: dayTitle(day, today) })),
@@ -272,6 +389,16 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
         entry('Search show', one && searchName(one.show)),
         entry('Search air date', one && dateSearch(one)),
         'separator',
+        items.some((e) => e.showId > 0) && items.every((e) => e.showId <= 0 || isMine(e, mine))
+          ? {
+              label: 'Remove from My shows',
+              onClick: () => myShowsDoc.set(removeShows(myShows, items.flatMap((e) => showOf(e) ?? []))),
+            }
+          : {
+              label: 'Add to My shows',
+              disabled: !items.some((e) => e.showId > 0),
+              onClick: () => myShowsDoc.set(addShows(myShows, items.flatMap((e) => showOf(e) ?? []))),
+            },
         { label: 'Copy', onClick: () => void copyText(items.map(copyLine).join('\n')) },
         { label: 'Open on TVmaze', disabled: !(one?.url || one?.showUrl), onClick: () => open(one!.url || one!.showUrl) },
         { label: 'Open on IMDb', disabled: !one?.imdbUrl, onClick: () => open(one!.imdbUrl) },
@@ -284,7 +411,7 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
 
   const filtered = CHOICE_FIELDS.filter(([field]) => choices[field].values.length).length;
   // Filtered episodes are shown from the first one on
-  const filtering = !!search.trim() || filtered > 0;
+  const filtering = !!search.trim() || filtered > 0 || mineOnly;
   const startAtGroup = filtering ? null : range === 'week' || range === 'month' ? today : undefined;
   const sourceSummary = sources.length
     ? `Sources: ${sourceName(sources[0])}${sources.length > 1 ? ` +${sources.length - 1}` : ''}`
@@ -295,7 +422,9 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
   );
   const emptyText = !sources.length
     ? 'Choose at least one source'
-    : all.length
+    : all.length && mineOnly && !myShows.length
+      ? 'My shows is empty. Use My shows… to add shows.'
+      : all.length
       ? 'No episodes match the filters'
       : missing
         ? (error ?? 'Loading…')
@@ -311,6 +440,15 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className={`tv-mine-toggle${mineOnly ? ' active' : ''}`}
+          aria-pressed={mineOnly}
+          title="Show only the episodes of the shows in My shows"
+          onClick={() => setMineOnly(!mineOnly)}
+        >
+          <Star size={13} /> Only my shows
+        </button>
         <input
           type="search"
           placeholder="Filter..."
@@ -331,6 +469,9 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
         )}
         {(!mobile || showFilters) && (
           <div className="tv-filters">
+            <button type="button" onClick={() => dialog('My shows', (close) => <MyShowsDialog close={close} />)}>
+              My shows… ({myShows.length})
+            </button>
             <button type="button" onClick={() => dialog('Sources', (close) => <SourceList close={close} />)}>
               {sourceSummary}
             </button>
@@ -367,11 +508,18 @@ export const TvSchedule = ({ active }: { active: boolean }) => {
           columns={COLUMNS}
           items={rows}
           itemKey={(e) => String(e.id)}
-          icon={() => <Tv size={13} className="i-info" />}
+          icon={(e) =>
+            isMine(e, mine) ? (
+              <Star size={13} className="tv-star" aria-label="In My shows" />
+            ) : (
+              <Tv size={13} className="i-info" />
+            )
+          }
+          rowClass={(e) => (isMine(e, mine) ? 'tv-mine' : undefined)}
           groups={groups}
           groupOf={(e) => e.day}
           startAtGroup={startAtGroup}
-          restartKey={filtering ? JSON.stringify([search, choices]) : ''}
+          restartKey={filtering ? JSON.stringify([search, choices, mineOnly]) : ''}
           nameColumn="show"
           onColumns={setColumns}
           defaultSort={{ column: 'time', desc: false }}

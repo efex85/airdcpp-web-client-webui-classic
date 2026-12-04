@@ -4061,6 +4061,69 @@ fieldset.adl-sizes {
   color: var(--link);
 }
 
+.tv-mine-toggle.active {
+  color: var(--yellow);
+  border-color: var(--yellow);
+}
+
+.tv-star {
+  flex: none;
+  color: var(--yellow);
+  fill: var(--yellow);
+}
+
+.tr.tv-mine {
+  color: var(--yellow);
+}
+
+.tv-shows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tv-shows h4 {
+  margin: 6px 0 0;
+}
+
+.tv-find {
+  display: flex;
+  gap: 6px;
+}
+
+.tv-find button {
+  flex: none;
+}
+
+.tv-find input {
+  flex: 1;
+  min-width: 0;
+}
+
+.tv-show-list {
+  max-height: 28vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+}
+
+.tv-show-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+}
+
+.tv-show-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tv-error {
   color: var(--red);
 }

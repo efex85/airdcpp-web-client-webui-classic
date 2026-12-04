@@ -9,6 +9,7 @@ import { sanitizeShortcuts, SHORTCUT_DEFAULTS, type ShortcutSettings } from '../
 import { sanitizeStartup, STARTUP_DEFAULTS, type StartupSettings } from '../lib/startup';
 import { SyncedDoc, type Cache, type SyncStatus, type Transport } from '../lib/syncedDoc';
 import { DEFAULT_COLORS, sanitizeColors, type ColorSettings } from '../lib/theme';
+import { sanitizeMyShows, type MyShow } from '../lib/tvShows';
 import { sanitizeTvSettings, TV_DEFAULTS, type TvSettings } from '../lib/tvSettings';
 import { DEFAULT_WIDGETS, MAX_NOTE_LENGTH, sanitizeWidgets, type HomeWidgets } from '../lib/widgets';
 import { load, save } from '../lib/storage';
@@ -69,6 +70,14 @@ export const tvDoc = new SyncedDoc<TvSettings>({
   merge,
 });
 
+/** The shows that are marked in the TV schedule */
+export const myShowsDoc = new SyncedDoc<MyShow[]>({
+  key: 'classic_tv_shows',
+  defaults: [],
+  sanitize: sanitizeMyShows,
+  merge,
+});
+
 const noteDocs = new Map<string, SyncedDoc<string>>();
 
 interface Connection {
@@ -80,7 +89,16 @@ let connection: Connection | null = null;
 let errorHandler: ((error: Error) => void) | null = null;
 
 /** Everything but the widgets and their notes */
-const settingsDocs = [startupDoc, colorsDoc, emojiDoc, shortcutsDoc, appIconDoc, quickDoc, tvDoc] as SyncedDoc<any>[];
+const settingsDocs = [
+  startupDoc,
+  colorsDoc,
+  emojiDoc,
+  shortcutsDoc,
+  appIconDoc,
+  quickDoc,
+  tvDoc,
+  myShowsDoc,
+] as SyncedDoc<any>[];
 const fixed = [...settingsDocs, widgetsDoc] as SyncedDoc<any>[];
 const allDocs = (): SyncedDoc<any>[] => [...fixed, ...noteDocs.values()];
 

@@ -361,15 +361,15 @@ app of Firefox on the Windows taskbar or a shortcut on the home screen of a phon
 
 ## Synced and per browser
 
-| Same on all devices of a web user                      | Stored in each browser                                                |
-|--------------------------------------------------------|-----------------------------------------------------------------------|
-| Home widgets, their order on phones, feeds and notes   | text sizes, chat font, timestamps                                     |
-| colors, app name and icon, tab highlights and emoji    | notifications and the other browser settings                          |
-| keyboard shortcuts and thumb buttons                   | places and sizes of the Home widgets                                  |
-| "Show the Home tab", "Open the system log …"           | tab order, column widths, pane sizes, whether the transfer pane shows |
-| the quick access buttons of the phone menu             | the Queued and Shared boxes and the options of the file list filter   |
-| TV schedule: on or off, local time, search quality     | "Ignore TTH searches" of Search Spy                                   |
-|                                                        | the sources and filters of the TV schedule                            |
+| Same on all devices of a web user                            | Stored in each browser                                                |
+|--------------------------------------------------------------|-----------------------------------------------------------------------|
+| Home widgets, their order on phones, feeds and notes         | text sizes, chat font, timestamps                                     |
+| colors, app name and icon, tab highlights and emoji          | notifications and the other browser settings                          |
+| keyboard shortcuts and thumb buttons                         | places and sizes of the Home widgets                                  |
+| "Show the Home tab", "Open the system log …"                 | tab order, column widths, pane sizes, whether the transfer pane shows |
+| the quick access buttons of the phone menu                   | the Queued and Shared boxes and the options of the file list filter   |
+| TV schedule: on or off, local time, search quality, My shows | "Ignore TTH searches" of Search Spy                                   |
+|                                                              | the sources, filters and "Only my shows" of the TV schedule           |
 
 The [ADL searches](#adl-search) and their two settings belong to the client, so they are the same for all web users.
 
@@ -637,10 +637,18 @@ The window itself:
   first day.
 - **Double-click** an episode to search the hubs for it, as `Show name S01E02` followed by the search quality; shows
   that are numbered by year are searched by their air date (the date of the channel). Its menu has **Search episode**,
-  **Search show**, **Search air date**, **Copy**, **Open on TVmaze** and **Open on IMDb**. Names are searched without
+  **Search show**, **Search air date**, **Add to My shows**, **Copy**, **Open on TVmaze** and **Open on IMDb**. Names are searched without
   apostrophes and punctuation. On phones, a tap opens the menu, which is where the links are.
+- **My shows** are marked in every period: a star instead of the TV icon, and the whole row in yellow. Add a show
+  from the schedule with **Add to My shows** in the menu of an episode (on several episodes at once too), or
+  with **My shows…** in the filter row, which searches TVmaze by name, also for shows that aren't in the schedule yet,
+  and lists your shows with a button to remove each. **Remove from My shows** is in the menu too. **Only my shows**
+  hides the other episodes (remembered in this browser). The list is the same on all devices of a web user. Only
+  episodes of the chosen **Sources** and languages are listed, so a show of another country needs its source ticked
+  to be seen; a show without an episode in the shown period isn't listed until it has one.
 
-Your browser fetches the schedules straight from `api.tvmaze.com`, and only while the window is shown. TVmaze sees the
+Your browser fetches the schedules straight from `api.tvmaze.com`, and only while the window is shown (and when you
+search for a show). TVmaze sees the
 IP address of the browser and the address of this web interface, which the browser sends along; no login, cookies or
 referrer go with it.
 

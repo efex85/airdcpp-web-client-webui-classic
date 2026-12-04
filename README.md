@@ -41,8 +41,9 @@ A Debian based Docker image of AirDC++ Web Client with:
 - **Search Spy**: the searches that other users make, as they arrive.
 - **TV schedule**: the TV episodes of today, this week, this month and next month from
   [TVmaze](https://www.tvmaze.com), in your local time or a time zone of your choice, with filters and a hub search
-  for an episode (with `1080p` or another text added). It can be disabled in the settings. The browser contacts TVmaze
-  while this window is shown.
+  for an episode (with `1080p` or another text added). Shows can be added to **My shows**, which are marked in the
+  list. It can be disabled in the settings. The browser contacts TVmaze while this window is shown or when you search
+  for a show.
 - Your own colors and color sets, tab highlights per event, text sizes, chat font and timestamps.
 - The toolbar refreshes the whole share, the incoming folders or a single shared folder.
 - Typing `@` in a chat suggests nicks to complete.
