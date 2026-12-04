@@ -1228,6 +1228,45 @@ textarea[aria-invalid='true'] {
   line-height: 1.4;
 }
 
+/* Nick suggestions after "@" */
+
+.mention-list {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 4px;
+  z-index: 20;
+  min-width: min(calc(180px * var(--font-scale)), calc(100% - 8px));
+  max-width: calc(100% - 8px);
+  max-height: min(calc(220px * var(--font-scale)), 40vh);
+  max-height: min(calc(220px * var(--font-scale)), 40dvh);
+  margin: 0;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: var(--chrome);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 50%);
+}
+
+.mention-list li {
+  padding: 3px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mention-list li[aria-selected='true'] {
+  background: var(--select);
+}
+
+@media (pointer: coarse) {
+  .mention-list li {
+    padding: 8px 10px;
+  }
+}
+
 /* Emoji */
 
 .emoticon {
@@ -4020,6 +4059,69 @@ fieldset.adl-sizes {
 .tv-status a,
 .tv-bar ~ .view-main .cell a {
   color: var(--link);
+}
+
+.tv-mine-toggle.active {
+  color: var(--yellow);
+  border-color: var(--yellow);
+}
+
+.tv-star {
+  flex: none;
+  color: var(--yellow);
+  fill: var(--yellow);
+}
+
+.tr.tv-mine {
+  color: var(--yellow);
+}
+
+.tv-shows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tv-shows h4 {
+  margin: 6px 0 0;
+}
+
+.tv-find {
+  display: flex;
+  gap: 6px;
+}
+
+.tv-find button {
+  flex: none;
+}
+
+.tv-find input {
+  flex: 1;
+  min-width: 0;
+}
+
+.tv-show-list {
+  max-height: 28vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border);
+}
+
+.tv-show-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px;
+}
+
+.tv-show-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tv-error {

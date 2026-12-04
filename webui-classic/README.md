@@ -11,7 +11,7 @@ between devices, the emoticon packs, ADL Search and the favorite users need daem
 | Window           | Highlights                                                                                                                                                         |
 |------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Home             | system information, RSS feeds and notes                                                                                                                            |
-| Hubs             | chat with clickable magnet, release and web links, Tab nick completion, chat commands; password and redirect prompts                                               |
+| Hubs             | chat with clickable magnet, release and web links, Tab nick completion, `@` nick suggestions, chat commands; password and redirect prompts                                               |
 | User list        | operators/bots/users groups, column sorting and selection, filter, hub user commands                                                                               |
 | Private messages | including the transport encryption state                                                                                                                           |
 | Search           | type, size and excluded words, hub selection, sources of grouped results, priority, whole folders, view a file, find an NFO                                        |
@@ -361,15 +361,15 @@ app of Firefox on the Windows taskbar or a shortcut on the home screen of a phon
 
 ## Synced and per browser
 
-| Same on all devices of a web user                      | Stored in each browser                                                |
-|--------------------------------------------------------|-----------------------------------------------------------------------|
-| Home widgets, their order on phones, feeds and notes   | text sizes, chat font, timestamps                                     |
-| colors, app name and icon, tab highlights and emoji    | notifications and the other browser settings                          |
-| keyboard shortcuts and thumb buttons                   | places and sizes of the Home widgets                                  |
-| "Show the Home tab", "Open the system log …"           | tab order, column widths, pane sizes, whether the transfer pane shows |
-| the quick access buttons of the phone menu             | the Queued and Shared boxes and the options of the file list filter   |
-| TV schedule: on or off, local time, search quality     | "Ignore TTH searches" of Search Spy                                   |
-|                                                        | the sources and filters of the TV schedule                            |
+| Same on all devices of a web user                            | Stored in each browser                                                |
+|--------------------------------------------------------------|-----------------------------------------------------------------------|
+| Home widgets, their order on phones, feeds and notes         | text sizes, chat font, timestamps                                     |
+| colors, app name and icon, tab highlights and emoji          | notifications and the other browser settings                          |
+| keyboard shortcuts and thumb buttons                         | places and sizes of the Home widgets                                  |
+| "Show the Home tab", "Open the system log …"                 | tab order, column widths, pane sizes, whether the transfer pane shows |
+| the quick access buttons of the phone menu                   | the Queued and Shared boxes and the options of the file list filter   |
+| TV schedule: on or off, local time, search quality, My shows | "Ignore TTH searches" of Search Spy                                   |
+|                                                              | the sources, filters and "Only my shows" of the TV schedule           |
 
 The [ADL searches](#adl-search) and their two settings belong to the client, so they are the same for all web users.
 
@@ -382,6 +382,15 @@ client without the patch, everything is stored in the browser and the pages say 
 Running downloads are listed first, running uploads second and everything else below them, in the transfer pane and
 in the Transfers window. Sorting by a column orders the rows within these three parts. A transfer that has completed
 a part keeps its place for 3 seconds, as the next part usually follows right away.
+
+## Nick suggestions
+
+Typing `@` at the start of a word in the message line of a hub or private chat shows the nicks that match what
+follows it, up to 8, sorted by name. Nicks that start with the typed text come first, then those that start with it
+after `[tags]`, then those that contain it. **Up** and **Down** move through the list, **Enter** or **Tab** inserts
+`@Nick ` (and doesn't send the message), **Escape** closes the list until the next `@`, and a click or tap on an entry
+inserts it. The list also works in the middle of a message, with the caret right after the `@`. An `@` inside a word,
+such as in an e-mail address, does nothing. Tab completion without `@` works as before.
 
 ## Chat commands
 
@@ -628,10 +637,18 @@ The window itself:
   first day.
 - **Double-click** an episode to search the hubs for it, as `Show name S01E02` followed by the search quality; shows
   that are numbered by year are searched by their air date (the date of the channel). Its menu has **Search episode**,
-  **Search show**, **Search air date**, **Copy**, **Open on TVmaze** and **Open on IMDb**. Names are searched without
+  **Search show**, **Search air date**, **Add to My shows**, **Copy**, **Open on TVmaze** and **Open on IMDb**. Names are searched without
   apostrophes and punctuation. On phones, a tap opens the menu, which is where the links are.
+- **My shows** are marked in every period: a star instead of the TV icon, and the whole row in yellow. Add a show
+  from the schedule with **Add to My shows** in the menu of an episode (on several episodes at once too), or
+  with **My shows…** in the filter row, which searches TVmaze by name, also for shows that aren't in the schedule yet,
+  and lists your shows with a button to remove each. **Remove from My shows** is in the menu too. **Only my shows**
+  hides the other episodes (remembered in this browser). The list is the same on all devices of a web user. Only
+  episodes of the chosen **Sources** and languages are listed, so a show of another country needs its source ticked
+  to be seen; a show without an episode in the shown period isn't listed until it has one.
 
-Your browser fetches the schedules straight from `api.tvmaze.com`, and only while the window is shown. TVmaze sees the
+Your browser fetches the schedules straight from `api.tvmaze.com`, and only while the window is shown (and when you
+search for a show). TVmaze sees the
 IP address of the browser and the address of this web interface, which the browser sends along; no login, cookies or
 referrer go with it.
 

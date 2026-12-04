@@ -44,6 +44,42 @@ export const completeNick = (
   return { text: before + insert + after.replace(/^ /, ''), caret: before.length + insert.length, next: state };
 };
 
+/** An "@" typed at the start of a word, with what follows it up to the caret */
+export interface MentionQuery {
+  /** Index of the "@" */
+  start: number;
+  query: string;
+}
+
+export const mentionQuery = (text: string, caret: number): MentionQuery | null => {
+  const at = text.lastIndexOf('@', caret - 1);
+  if (at < 0 || (at > 0 && !/\s/.test(text[at - 1]))) {
+    return null;
+  }
+
+  const query = text.slice(at + 1, caret);
+  return /\s/.test(query) ? null : { start: at, query };
+};
+
+/** Nicks that match what was typed after "@": start of the nick (or of the part after [tags]) first, then inside */
+export const mentionMatches = (nicks: string[], query: string, limit = 8): string[] => {
+  const typed = query.toLowerCase();
+  const bare = (nick: string) => nick.replace(/^(\[[^\]]*\]\s*)+/, '').toLowerCase();
+  const unique = [...new Set(nicks)].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  return [
+    ...unique.filter((n) => n.toLowerCase().startsWith(typed)),
+    ...unique.filter((n) => !n.toLowerCase().startsWith(typed) && bare(n).startsWith(typed)),
+    ...unique.filter((n) => !n.toLowerCase().startsWith(typed) && !bare(n).startsWith(typed) && n.toLowerCase().includes(typed)),
+  ].slice(0, limit);
+};
+
+/** Replaces the "@query" with "@nick " */
+export const applyMention = (text: string, mention: MentionQuery, caret: number, nick: string) => {
+  const insert = `@${nick} `;
+  const after = text.slice(caret).replace(/^ /, '');
+  return { text: text.slice(0, mention.start) + insert + after, caret: mention.start + insert.length };
+};
+
 export type Command =
   | { type: 'message'; text: string; thirdPerson: boolean }
   | { type: 'clear' }

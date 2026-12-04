@@ -1,7 +1,7 @@
 // TV episodes from the schedules of TVmaze (https://www.tvmaze.com/api, licensed CC BY-SA 4.0)
 
 export const TVMAZE_SITE = 'https://www.tvmaze.com';
-const TVMAZE_API = 'https://api.tvmaze.com';
+export const TVMAZE_API = 'https://api.tvmaze.com';
 
 export type TvRange = 'today' | 'week' | 'month' | 'nextmonth';
 
@@ -105,6 +105,8 @@ export interface TvEpisode {
   id: number;
   url: string;
   show: string;
+  /** The id of the show at TVmaze, 0 if not given */
+  showId: number;
   showUrl: string;
   /** Page of the series on IMDb, '' if TVmaze doesn't know it */
   imdbUrl: string;
@@ -129,9 +131,9 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const count = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 
 /** Only addresses of TVmaze are opened */
-const siteUrl = (value: unknown): string => (text(value).startsWith(`${TVMAZE_SITE}/`) ? text(value) : '');
+export const siteUrl = (value: unknown): string => (text(value).startsWith(`${TVMAZE_SITE}/`) ? text(value) : '');
 
-const imdbUrl = (id: unknown): string => (/^tt\d+$/.test(text(id)) ? `https://www.imdb.com/title/${text(id)}/` : '');
+export const imdbUrl = (id: unknown): string => (/^tt\d+$/.test(text(id)) ? `https://www.imdb.com/title/${text(id)}/` : '');
 
 export const parseSchedule = (json: unknown, source: string): TvEpisode[] => {
   if (!Array.isArray(json)) {
@@ -157,6 +159,7 @@ export const parseSchedule = (json: unknown, source: string): TvEpisode[] => {
         id: item.id,
         url: siteUrl(item.url),
         show: text(show.name),
+        showId: count(show.id) ?? 0,
         showUrl: siteUrl(show.url),
         imdbUrl: imdbUrl(show.externals?.imdb),
         name: text(item.name),

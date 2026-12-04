@@ -32,6 +32,8 @@ interface TvState extends LoaderState {
   today: string;
   sources: string[];
   choices: Choices;
+  /** Only the episodes of the shows in the list */
+  mineOnly: boolean;
 }
 
 export const useTv = create<TvState>(() => ({
@@ -42,6 +44,7 @@ export const useTv = create<TvState>(() => ({
   today: currentDate(),
   sources: sanitizeSources(load('tvSources', null)),
   choices: sanitizeChoices(load('tvFilters', null)),
+  mineOnly: load<unknown>('tvMine', false) === true,
 }));
 
 /** The episodes of the chosen days and sources, before filtering */
@@ -53,6 +56,11 @@ export const setRange = (range: TvRange) => useTv.setState({ range });
 export const setSources = (sources: string[]) => {
   useTv.setState({ sources });
   save('tvSources', sources);
+};
+
+export const setMineOnly = (mineOnly: boolean) => {
+  useTv.setState({ mineOnly });
+  save('tvMine', mineOnly);
 };
 
 export const setChoice = (field: ChoiceField, choice: Choice) => {
