@@ -20,6 +20,8 @@ A Debian based Docker image of AirDC++ Web Client with:
    are read while they change – `daemon-adl-search.patch`
 8. **A fix for a crash** when the client reconnects to a hub – `daemon-hub-reconnect.patch`
 9. **Favorite users** as in the Windows client – `daemon-favorite-users.patch`
+10. **A fix for private chats**: with an encrypted connection, your own messages that contain the other user's nick
+    were treated as mentions of you (tinted and highlighted) – `daemon-pm-mention.patch`
 
 ## The web UI
 
@@ -303,6 +305,7 @@ are already in that file are listed too.
 | `daemon-adl-search.patch`         | daemon change: ADL Search; fix for a crash when reading file lists      |
 | `daemon-hub-reconnect.patch`      | daemon fix: crash when reconnecting to a hub                            |
 | `daemon-favorite-users.patch`     | daemon change: lists and changes favorite users                         |
+| `daemon-pm-mention.patch`         | daemon fix: own messages in an encrypted private chat aren't mentions   |
 | `list-runtime-deps.sh`            | finds the runtime library packages during the build                     |
 | `entrypoint.sh`, `.airdcpp/`      | container entrypoint and default config                                 |
 | `build.sh`                        | builds the image, without cache; uploads nothing                        |

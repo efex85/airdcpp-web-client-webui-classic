@@ -6,6 +6,7 @@ import {
   completeNick,
   mentionMatches,
   mentionQuery,
+  mentionsMe,
   messageRequests,
   parseCommand,
 } from '../src/lib/chat';
@@ -177,5 +178,13 @@ describe('@ mentions', () => {
     expect(result.caret).toBe(10);
     const end = applyMention('@n', mentionQuery('@n', 2)!, 2, 'Nolan');
     expect(end).toEqual({ text: '@Nolan ', caret: 7 });
+  });
+});
+
+describe('lines that mention me', () => {
+  it('are tinted only when somebody else wrote them', () => {
+    expect(mentionsMe({ has_mention: true, from: { flags: ['ccpm'] } })).toBe(true);
+    expect(mentionsMe({ has_mention: true, from: { flags: ['self'] } })).toBe(false);
+    expect(mentionsMe({ has_mention: false, from: { flags: [] } })).toBe(false);
   });
 });

@@ -44,6 +44,10 @@ export const completeNick = (
   return { text: before + insert + after.replace(/^ /, ''), caret: before.length + insert.length, next: state };
 };
 
+/** Lines that mention me are tinted, but never my own lines */
+export const mentionsMe = (message: { has_mention: boolean; from: { flags: string[] } }): boolean =>
+  message.has_mention && !message.from.flags.includes('self');
+
 /** An "@" typed at the start of a word, with what follows it up to the caret */
 export interface MentionQuery {
   /** Index of the "@" */
