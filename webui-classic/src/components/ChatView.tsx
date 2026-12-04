@@ -19,6 +19,7 @@ import {
   completeNick,
   mentionMatches,
   mentionQuery,
+  mentionsMe,
   messageRequests,
   parseCommand,
   type Completion,
@@ -107,7 +108,7 @@ const Line = memo(({ message, hubId, insert, emoji }: LineProps) => {
     );
 
     return (
-      <div className={`line${chat.has_mention ? ' mentioned' : ''}`}>
+      <div className={`line${mentionsMe(chat) ? ' mentioned' : ''}`}>
         <Time value={chat.time} />
         {chat.third_person ? <>* {nick} </> : <>&lt;{nick}&gt; </>}
         <MessageText text={chat.text} highlights={chat.highlights} sender={toHinted(chat.from)} emoji={emoji} />

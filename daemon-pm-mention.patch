@@ -1,0 +1,16 @@
+diff --git a/airdcpp-core/airdcpp/connection/UserConnection.cpp b/airdcpp-core/airdcpp/connection/UserConnection.cpp
+index ed5c4556..528da546 100644
+--- a/airdcpp-core/airdcpp/connection/UserConnection.cpp
++++ b/airdcpp-core/airdcpp/connection/UserConnection.cpp
+@@ -385,7 +385,10 @@ void UserConnection::handlePM(const AdcCommand& c, bool aEcho) noexcept {
+ 		msg->setTime(Util::toTimeT(tmp));
+ 	}
+ 
+-	if (!ClientManager::processChatMessage(msg, me->getIdentity(), ClientManager::getInstance()->incomingPrivateMessageHook)) {
++	// The peer and me were swapped for an echoed message (our own message), so our own identity is the peer then.
++	// Otherwise the nick of the other user would be searched for in our own message as a mention.
++	const auto& self = aEcho ? peer : me;
++	if (!ClientManager::processChatMessage(msg, self->getIdentity(), ClientManager::getInstance()->incomingPrivateMessageHook)) {
+ 		disconnect(true);
+ 		return;
+ 	}
