@@ -221,6 +221,9 @@ const ChoiceList = ({ field, title, close }: { field: ChoiceField; title: string
   );
 };
 
+const byName = (a: MyShow, b: MyShow) =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true });
+
 const MyShowsDialog = ({ close }: { close: () => void }) => {
   const shows = useDoc(myShowsDoc);
   const ids = showIds(shows);
@@ -299,7 +302,7 @@ const MyShowsDialog = ({ close }: { close: () => void }) => {
         )}
         <h4>My shows ({shows.length})</h4>
         <ul className="tv-show-list" aria-label="My shows">
-          {shows.map((s) => (
+          {[...shows].sort(byName).map((s) => (
             <li key={s.id}>
               <span className="tv-show-name">{s.name}</span>
               <button type="button" title="Remove from My shows" aria-label={`Remove ${s.name}`} onClick={() => toggle(s)}>
