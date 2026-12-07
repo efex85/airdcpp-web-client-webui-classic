@@ -383,6 +383,17 @@ Running downloads are listed first, running uploads second and everything else b
 in the Transfers window. Sorting by a column orders the rows within these three parts. A transfer that has completed
 a part keeps its place for 3 seconds, as the next part usually follows right away.
 
+Downloads are grouped by bundle, as in the Windows client. A bundle (a folder, or a single file, as the client queues
+both as bundles) has one row with the progress of the whole bundle, the combined speed of its connections, the time
+left, the size, the number of connections and either the user or the number of users, and the transfers (one for each
+connection, with the user and the file that is being downloaded) are listed below it. Bundles are collapsed until
+they are opened: with the arrow in front of the row, a double click on it, **Enter**, or the **Right** and **Left**
+keys (Left on a transfer selects its bundle). The menu of a bundle row has the user actions when it has a single user,
+**Copy path**, **Search for directory**, **Force connection attempt (all)**, **Disconnect all**, **Expand all**,
+**Collapse all**, **Remove user from queue** and **Remove bundle from queue**; the menu of a transfer is as before.
+Uploads, file lists and other transfers that don't belong to a queued bundle stay as single rows. A transfer is
+matched to its bundle by its target path. A bundle row is there as long as one of its transfers is.
+
 ## Nick suggestions
 
 Typing `@` at the start of a word in the message line of a hub or private chat shows the nicks that match what

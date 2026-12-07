@@ -796,6 +796,34 @@ textarea[aria-invalid='true'] {
   flex: none;
 }
 
+.tree-toggle,
+.tree-gap {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-secondary);
+}
+
+.tree-gap.child {
+  width: 32px;
+}
+
+.tree-toggle:hover {
+  color: var(--text-primary);
+}
+
+@media (pointer: coarse) {
+  .tree-toggle {
+    width: 28px;
+  }
+}
+
 .tr-group {
   display: flex;
   justify-content: flex-start;

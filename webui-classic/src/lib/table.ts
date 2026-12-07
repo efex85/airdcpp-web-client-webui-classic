@@ -70,6 +70,57 @@ export const buildRows = <T>(
   return rows;
 };
 
+export interface Arranged<T> {
+  items: T[];
+  /** Keys of the items that have children */
+  parents: Set<string>;
+  /** Items that are shown below another one are at depth 1 */
+  depth: Map<string, number>;
+  /** Key of the parent of each child */
+  parentKey: Map<string, string>;
+}
+
+/**
+ * Puts the children of an item directly below it, in the order they have in the (sorted) list, and leaves them out
+ * while their parent isn't expanded. An item whose parent isn't in the list is a top level item.
+ */
+export const arrangeTree = <T>(
+  sorted: T[],
+  key: (item: T) => string,
+  parentOf: (item: T) => string | null,
+  expanded: ReadonlySet<string>,
+): Arranged<T> => {
+  const keys = new Set(sorted.map(key));
+  const children = new Map<string, T[]>();
+  const top: T[] = [];
+  const parentKey = new Map<string, string>();
+  for (const item of sorted) {
+    const parent = parentOf(item);
+    if (parent !== null && keys.has(parent) && parent !== key(item)) {
+      parentKey.set(key(item), parent);
+      children.set(parent, [...(children.get(parent) ?? []), item]);
+    } else {
+      top.push(item);
+    }
+  }
+
+  const items: T[] = [];
+  const depth = new Map<string, number>();
+  for (const item of top) {
+    const k = key(item);
+    items.push(item);
+    depth.set(k, 0);
+    if (expanded.has(k)) {
+      for (const child of children.get(k) ?? []) {
+        items.push(child);
+        depth.set(key(child), 1);
+      }
+    }
+  }
+
+  return { items, parents: new Set(children.keys()), depth, parentKey };
+};
+
 /** Range of rows to render, [start, end) */
 export const visibleRange = (scrollTop: number, height: number, rowHeight: number, count: number, overscan = 8) => {
   const start = Math.max(0, Math.min(count, Math.floor(scrollTop / rowHeight) - overscan));

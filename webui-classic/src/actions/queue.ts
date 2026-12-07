@@ -119,3 +119,18 @@ export const removeQueuedFiles = async (downloads: QueuedDownload[]) => {
     }
   }
 };
+
+/** Removes bundles from the queue, after asking about the downloaded files */
+export const removeBundles = async (items: QueueBundle[]) => {
+  const result = await showDialog({
+    title: 'Remove from queue',
+    text: items.length === 1 ? `Remove "${items[0].name}" from the queue?` : `Remove ${items.length} items from the queue?`,
+    fields: [{ key: 'remove_finished', label: 'Also delete the downloaded files from disk', type: 'boolean' }],
+    confirmLabel: 'Remove',
+  });
+  if (result) {
+    for (const bundle of items) {
+      await socket.post(`queue/bundles/${bundle.id}/remove`, result).catch(reportError('Remove'));
+    }
+  }
+};
