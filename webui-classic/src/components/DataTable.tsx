@@ -18,7 +18,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, EllipsisVertical, X } fr
 import { emptySelection, moveCursor, select, selectAll, type Selection } from '../lib/selection';
 import { load, save } from '../lib/storage';
 import { useLocalSettings } from '../store/localSettings';
-import { buildRows, scrollToRow, sortItems, visibleRange, type Group, type SortState, type SortValue } from '../lib/table';
+import { arrangeTree, buildRows, scrollToRow, sortItems, visibleRange, type Group, type SortState, type SortValue } from '../lib/table';
 import { fontOf, widest } from '../lib/textWidth';
 import { useIsMobile } from '../lib/useIsMobile';
 import { openMenu, type MenuEntry, type MenuPosition } from '../store/ui';
@@ -83,6 +83,8 @@ interface Props<T> {
   fixedOrder?: boolean;
   /** Keeps items of a lower rank first regardless of the sort order (folders before files) */
   rank?: (item: T) => number;
+  /** Items with a parent are listed below it when the parent is expanded; only one level */
+  tree?: { parentOf: (item: T) => string | null; expanded: ReadonlySet<string>; onToggle: (key: string) => void };
   /** Half a row of space below the last one, so that a scroll bar that lies on top of the list can't cover it */
   spaceBelow?: boolean;
   empty?: ReactNode;
@@ -132,6 +134,7 @@ export function DataTable<T>({
   scrollKey,
   mobileTap,
   rank,
+  tree,
   fixedOrder,
   spaceBelow,
   empty,
@@ -231,9 +234,13 @@ export function DataTable<T>({
     // The column objects are recreated on every render
     [items, sort?.column, sort?.desc],
   );
+  const arranged = useMemo(
+    () => (tree ? arrangeTree(sorted, itemKey, tree.parentOf, tree.expanded) : null),
+    [sorted, tree?.expanded],
+  );
   const rows = useMemo(
-    () => buildRows(sorted, itemKey, groups, groupOf, collapsed),
-    [sorted, groups, collapsed],
+    () => buildRows(arranged?.items ?? sorted, itemKey, groups, groupOf, collapsed),
+    [arranged, sorted, groups, collapsed],
   );
   const { order, byKey } = useMemo(() => {
     const order: string[] = [];
@@ -450,6 +457,18 @@ export function DataTable<T>({
         e.preventDefault();
         onActivate?.(item);
       }
+    } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && tree && arranged && selection.cursor !== null) {
+      const cursor = selection.cursor;
+      const open = tree.expanded.has(cursor);
+      if (arranged.parents.has(cursor) && open === (e.key === 'ArrowLeft')) {
+        e.preventDefault();
+        tree.onToggle(cursor);
+      } else if (e.key === 'ArrowLeft' && arranged.parentKey.has(cursor)) {
+        e.preventDefault();
+        const parent = arranged.parentKey.get(cursor)!;
+        setSelection(select(selection, order, parent));
+        reveal(parent);
+      }
     } else if (e.key === 'Delete') {
       if (selected.length) {
         onDelete?.(selected);
@@ -562,6 +581,38 @@ export function DataTable<T>({
       }}
     />
   );
+
+  /** The arrow of an item with children, and the space that keeps the others in line with it */
+  const treeMark = (key: string) => {
+    if (!tree || !arranged?.parents.size) {
+      return null;
+    }
+
+    const child = arranged.depth.get(key) === 1;
+    if (!arranged.parents.has(key)) {
+      return <span className={`tree-gap${child ? ' child' : ''}`} aria-hidden="true" />;
+    }
+
+    const open = tree.expanded.has(key);
+    return (
+      <button
+        type="button"
+        tabIndex={-1}
+        className="tree-toggle"
+        aria-label={open ? 'Collapse' : 'Expand'}
+        aria-expanded={open}
+        onMouseDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          tree.onToggle(key);
+        }}
+      >
+        {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+      </button>
+    );
+  };
 
   const renderCell = (c: Column<T>, item: T) => (c.render ? c.render(item) : String(c.value(item)));
 
@@ -754,6 +805,7 @@ export function DataTable<T>({
                 >
                   {mobile ? (
                     <>
+                      {treeMark(key)}
                       {icon && <span className="row-icon">{icon(item)}</span>}
                       <span className="row-text">
                         <span className="row-title">{renderCell(naming, item)}</span>
@@ -789,6 +841,7 @@ export function DataTable<T>({
                         style={{ width: width(c) }}
                         title={typeof c.value(item) === 'string' ? String(c.value(item)) : undefined}
                       >
+                        {c === naming && treeMark(key)}
                         {c === naming && icon && <span className="row-icon">{icon(item)}</span>}
                         <span className="cell">{renderCell(c, item)}</span>
                       </div>

@@ -1,7 +1,7 @@
 import { File, Folder, Pause, Play, Search, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { browseUser, copyText, openPrivateChat } from '../actions';
-import { pauseAll, removeUsersFromQueue, resumeAll, shareBundles } from '../actions/queue';
+import { pauseAll, removeBundles, removeUsersFromQueue, resumeAll, shareBundles } from '../actions/queue';
 import { remoteMenu } from '../actions/menus';
 import type { HintedUser, QueueBundle, QueueFile } from '../api/types';
 import { DataTable, type Column, type RowMenu } from '../components/DataTable';
@@ -14,7 +14,7 @@ import { useIsMobile } from '../lib/useIsMobile';
 import { reportError, toast, useApp } from '../store/app';
 import { LiveList, useLiveList } from '../store/live';
 import { bundles, socket } from '../store/session';
-import { confirm, showDialog, type MenuEntry } from '../store/ui';
+import { confirm, type MenuEntry } from '../store/ui';
 
 const QUEUE_PRIORITIES: [number, string][] = [[-1, 'Auto'], ...PRIORITIES];
 
@@ -40,20 +40,6 @@ const searchAlternates = (items: QueueBundle[], kind: 'bundles' | 'files') => {
 
 /** The content check of a finished download (e.g. by an extension) has failed */
 const failedValidation = (x: QueueBundle) => x.status?.id === 'completion_validation_error';
-
-const removeBundles = async (items: QueueBundle[]) => {
-  const result = await showDialog({
-    title: 'Remove from queue',
-    text: items.length === 1 ? `Remove "${items[0].name}" from the queue?` : `Remove ${items.length} items from the queue?`,
-    fields: [{ key: 'remove_finished', label: 'Also delete the downloaded files from disk', type: 'boolean' }],
-    confirmLabel: 'Remove',
-  });
-  if (result) {
-    for (const bundle of items) {
-      await socket.post(`queue/bundles/${bundle.id}/remove`, result).catch(reportError('Remove'));
-    }
-  }
-};
 
 const removeFiles = async (items: QueueFile[]) => {
   const text = items.length === 1 ? `Remove "${items[0].name}" from the queue?` : `Remove ${items.length} files from the queue?`;
