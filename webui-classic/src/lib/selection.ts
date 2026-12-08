@@ -8,7 +8,7 @@ export interface Selection {
 
 export const emptySelection: Selection = { keys: new Set(), anchor: null, cursor: null };
 
-export interface Modifiers {
+interface Modifiers {
   ctrl?: boolean;
   shift?: boolean;
 }

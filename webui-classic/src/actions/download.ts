@@ -8,7 +8,7 @@ import { DEFAULT_MAX_SOURCES, pickSources, resultFolder, resultFolderName } from
 import { load, save } from '../lib/storage';
 import { showDialog, type MenuEntry } from '../store/ui';
 
-export interface DownloadTarget {
+interface DownloadTarget {
   /** Daemon-side directory; the default download directory is used when omitted */
   directory?: string;
   /** Queue priority; the client decides when omitted */
@@ -16,7 +16,7 @@ export interface DownloadTarget {
 }
 
 /** The parts of a download request that depend on the chosen menu entry */
-export interface DownloadParams {
+interface DownloadParams {
   target_directory?: string;
   priority?: number;
 }

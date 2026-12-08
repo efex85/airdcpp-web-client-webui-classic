@@ -75,7 +75,7 @@ const findQueuedFile = async (download: QueuedDownload): Promise<number | null> 
   return null;
 };
 
-export type QueuedDownload = Pick<Transfer, 'name' | 'target' | 'queue_file_id'>;
+type QueuedDownload = Pick<Transfer, 'name' | 'target' | 'queue_file_id'>;
 
 /** Removes the files of downloads from the queue, after asking about the downloaded data */
 export const removeQueuedFiles = async (downloads: QueuedDownload[]) => {

@@ -122,7 +122,7 @@ export const splitEmoticons = (
 // ---------------------------------------------------------------------------------------------------------------------
 // Emoticon packs
 
-export interface PackEntry {
+interface PackEntry {
   code: string;
   /** Path of the picture below the folder of the packs, with forward slashes */
   file: string;
@@ -224,7 +224,7 @@ const MORE_EMOJI: [group: string, emoji: string[]][] = [
   ],
 ];
 
-export interface PickerItem {
+interface PickerItem {
   /** What is written into the message */
   insert: string;
   /** Shown on the button */

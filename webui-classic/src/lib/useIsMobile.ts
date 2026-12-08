@@ -11,5 +11,3 @@ export const useIsMobile = (): boolean =>
     },
     () => query.matches,
   );
-
-export const isMobile = () => query.matches;

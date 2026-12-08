@@ -18,7 +18,7 @@ export type Row<T> =
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 
-export const compareValues = (a: SortValue, b: SortValue): number =>
+const compareValues = (a: SortValue, b: SortValue): number =>
   typeof a === 'number' && typeof b === 'number' ? a - b : collator.compare(String(a), String(b));
 
 /** Stable sort by the column value; the sort values are computed only once per item */
@@ -70,7 +70,7 @@ export const buildRows = <T>(
   return rows;
 };
 
-export interface Arranged<T> {
+interface Arranged<T> {
   items: T[];
   /** Keys of the items that have children */
   parents: Set<string>;

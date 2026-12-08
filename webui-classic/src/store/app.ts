@@ -17,7 +17,7 @@ import { load, save } from '../lib/storage';
 import { mergeOrder, moveItem, orderTabs, savedIndex, savedTabId } from '../lib/tabOrder';
 import { rememberWindow, windowAfterClose } from '../lib/windowHistory';
 
-export type ConnectionState = 'login' | 'connecting' | 'connected' | 'reconnecting';
+type ConnectionState = 'login' | 'connecting' | 'connected' | 'reconnecting';
 
 export type WindowType =
   | 'home'
@@ -43,7 +43,7 @@ export interface SearchTab {
   initial?: { pattern: string; fileType?: string };
 }
 
-export interface Toast {
+interface Toast {
   id: number;
   text: string;
   error: boolean;

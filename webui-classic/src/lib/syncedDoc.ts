@@ -10,7 +10,7 @@ export interface Transport {
   remove: (key: string) => Promise<unknown>;
 }
 
-export interface DocRecord<T> {
+interface DocRecord<T> {
   value: T;
   /** Revision of the client that the value is based on; 0 if nothing has been stored yet */
   revision: number;
@@ -25,7 +25,7 @@ export interface Cache {
   write: (key: string, record: unknown) => void;
 }
 
-export interface DocOptions<T> {
+interface DocOptions<T> {
   key: string;
   defaults: T;
   /** Turns anything that was stored into a valid value */

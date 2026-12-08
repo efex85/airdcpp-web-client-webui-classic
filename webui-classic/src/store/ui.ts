@@ -23,7 +23,7 @@ export type MenuEntry =
       wrap?: boolean;
     };
 
-export interface ContextMenuState {
+interface ContextMenuState {
   token: number;
   x: number;
   y: number;

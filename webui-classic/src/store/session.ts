@@ -396,7 +396,7 @@ export const login = async (username: string, password: string, remember: boolea
 };
 
 /** Signs in with the token that the SSO helper returned after the identity provider login */
-export const loginSso = async (token: string) => {
+const loginSso = async (token: string) => {
   attempt++;
   rememberLogin = load('remember', false);
   requestFreshStart();
@@ -410,7 +410,7 @@ export const loginSso = async (token: string) => {
 };
 
 /** Asks the server which ways of signing in it offers (the server can only be asked this before signing in) */
-export const loadAuthInfo = async () => {
+const loadAuthInfo = async () => {
   try {
     const path = `${window.location.origin}${getBasePath(window.location.pathname)}api/v1/sessions/authorize`;
     const response = await fetch(path, { cache: 'no-store' });

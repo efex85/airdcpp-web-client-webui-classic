@@ -8,7 +8,7 @@ export interface Pixels {
   data: Uint8ClampedArray;
 }
 
-export interface BmpHeader {
+interface BmpHeader {
   width: number;
   height: number;
   bits: number;

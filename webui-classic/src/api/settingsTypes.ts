@@ -1,6 +1,6 @@
 // Data formats used by the settings pages
 
-export type SettingType =
+type SettingType =
   | 'boolean'
   | 'number'
   | 'string'

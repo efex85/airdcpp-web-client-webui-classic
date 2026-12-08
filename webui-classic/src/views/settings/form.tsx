@@ -12,7 +12,7 @@ import { useDoc } from '../../store/docs';
 import { socket } from '../../store/session';
 import { useSettingsNav } from '../../store/settingsNav';
 
-export interface FormData {
+interface FormData {
   definitions: SettingDefinition[];
   saved: SettingValues;
   /** Values that the client picks itself while automatic selection is enabled */
@@ -20,12 +20,12 @@ export interface FormData {
 }
 
 /** Fields that can't be set manually while the toggle is enabled */
-export interface AutoGroup {
+interface AutoGroup {
   toggle: string;
   keys: string[];
 }
 
-export interface FormSource {
+interface FormSource {
   load: () => Promise<FormData>;
   save: (changed: SettingValues) => Promise<unknown>;
   auto?: AutoGroup[];
@@ -34,7 +34,7 @@ export interface FormSource {
 }
 
 /** What the bar with the save buttons needs to know about the settings of a page */
-export interface SaveState {
+interface SaveState {
   loaded: boolean;
   loadError: string;
   dirty: boolean;
@@ -145,7 +145,7 @@ export const useForm = (source: FormSource) => {
   };
 };
 
-export type SettingsForm = ReturnType<typeof useForm>;
+type SettingsForm = ReturnType<typeof useForm>;
 
 /**
  * Settings that are the same on all devices of the user. Changes are collected on the page and take effect when they

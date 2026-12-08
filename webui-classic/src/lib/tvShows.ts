@@ -9,7 +9,7 @@ export interface MyShow {
   imdbUrl: string;
 }
 
-export const MAX_SHOWS = 500;
+const MAX_SHOWS = 500;
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 

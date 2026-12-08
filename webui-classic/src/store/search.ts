@@ -6,7 +6,7 @@ import { useApp } from './app';
 import { LiveList } from './live';
 import { socket } from './session';
 
-export interface SearchQuery {
+interface SearchQuery {
   pattern: string;
   fileType: string;
   minSize?: number;

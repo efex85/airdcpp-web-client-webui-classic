@@ -6,7 +6,7 @@ import { openTab, reportError, toast, useApp } from '../store/app';
 import { socket } from '../store/session';
 import type { MenuEntry } from '../store/ui';
 
-export interface ViewableFile {
+interface ViewableFile {
   name: string;
   tth: string;
   size: number;
@@ -18,7 +18,7 @@ const showViewedFile = (file: ViewFile) => {
 };
 
 /** Opens a file from the own share when no user is given, and otherwise downloads it from the user first */
-export const openViewedFile = async (file: ViewableFile, user: HintedUser | undefined, text: boolean) => {
+const openViewedFile = async (file: ViewableFile, user: HintedUser | undefined, text: boolean) => {
   try {
     const opened = user
       ? await socket.post<ViewFile>('view_files', {
@@ -45,7 +45,7 @@ const NFO_ATTEMPTS = 20;
 const NFO_INTERVAL = 500;
 
 /** Searches a folder of a user for an NFO file and opens it */
-export const findNfo = async (user: HintedUser, path: string, name: string) => {
+const findNfo = async (user: HintedUser, path: string, name: string) => {
   toast(`Looking for an NFO file in ${name}…`);
   let instance: number | null = null;
   try {
@@ -77,7 +77,7 @@ export const findNfo = async (user: HintedUser, path: string, name: string) => {
   }
 };
 
-export interface ViewTarget {
+interface ViewTarget {
   name: string;
   tth: string;
   size: number;

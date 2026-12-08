@@ -5,7 +5,7 @@ import { parseFeed, type Feed } from '../lib/feed';
 import { fetchXmlThroughClient } from '../lib/proxy';
 import { load, save } from '../lib/storage';
 
-export interface FeedState {
+interface FeedState {
   url: string;
   /** The last successful load */
   feed: Feed | null;

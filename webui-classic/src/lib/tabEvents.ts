@@ -118,7 +118,7 @@ export const TAB_EVENTS: TabEvent[] = [
   },
 ];
 
-export const tabEvent = (id: TabEventId): TabEvent => TAB_EVENTS.find((e) => e.id === id)!;
+const tabEvent = (id: TabEventId): TabEvent => TAB_EVENTS.find((e) => e.id === id)!;
 
 /** The choices that differ from the defaults */
 export type TabHighlights = Partial<Record<TabEventId, boolean>>;

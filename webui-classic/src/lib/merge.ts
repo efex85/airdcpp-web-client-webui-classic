@@ -1,7 +1,5 @@
 // Combines changes made on two devices, based on the version both started from
 
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-
 export const equal = (a: unknown, b: unknown): boolean => {
   if (a === b) {
     return true;

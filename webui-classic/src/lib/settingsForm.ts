@@ -79,7 +79,7 @@ export const toApiValue = (def: SettingDefinition, value: unknown): unknown => {
 export const toApiValues = (defs: SettingDefinition[], values: SettingValues): SettingValues =>
   Object.fromEntries(defs.map((def) => [def.key, toApiValue(def, values[def.key])]));
 
-export const sameValue = (a: unknown, b: unknown): boolean => {
+const sameValue = (a: unknown, b: unknown): boolean => {
   if (a === b) {
     return true;
   }

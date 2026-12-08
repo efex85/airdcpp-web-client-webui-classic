@@ -2,7 +2,7 @@
 import { isResultPath } from './adl';
 import { lastSegment, pathChain } from './path';
 
-export interface TreeNode {
+interface TreeNode {
   path: string;
   name: string;
   /** Paths of the subdirectories; undefined until the directory has been loaded */
@@ -56,7 +56,7 @@ export const dropResultContent = (tree: Tree): Tree => {
   return next;
 };
 
-export interface TreeRow {
+interface TreeRow {
   node: TreeNode;
   depth: number;
   /** Known children, or the next directory on the way to the current one */

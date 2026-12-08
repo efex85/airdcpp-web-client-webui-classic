@@ -38,7 +38,7 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
 export const actionById = (id: string) => SHORTCUT_ACTIONS.find((a) => a.id === id);
 
 /** What differs from the default of an action */
-export interface ShortcutChange {
+interface ShortcutChange {
   /** The shortcut is switched off */
   off?: boolean;
   /** '' for none */
@@ -55,7 +55,7 @@ export interface ShortcutSettings {
 
 export const SHORTCUT_DEFAULTS: ShortcutSettings = { keyboard: true, mouse: true, changes: {} };
 
-export interface Shortcut {
+interface Shortcut {
   action: ShortcutAction;
   enabled: boolean;
   key: string;

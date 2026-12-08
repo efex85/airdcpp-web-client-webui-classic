@@ -2,7 +2,7 @@
 
 import { TAB_EVENTS, type TabHighlights } from './tabEvents';
 
-export type ColorGroup = 'Nicknames' | 'Tabs' | 'Chat' | 'Shared, queued and downloaded items' | 'Interface';
+type ColorGroup = 'Nicknames' | 'Tabs' | 'Chat' | 'Shared, queued and downloaded items' | 'Interface';
 
 export interface ColorDefinition {
   key: string;
@@ -82,7 +82,7 @@ export const COLOR_DEFINITIONS: ColorDefinition[] = [
   color('Interface', 'ui_border', 'Borders', '--border', { derived: [['--border-strong', 15]] }),
 ];
 
-export interface Preset {
+interface Preset {
   name: string;
   /** Colors of the definitions, without the optional ones */
   colors: Record<string, string>;
@@ -251,7 +251,7 @@ export const colorOf = (settings: ColorSettings, key: string): string | undefine
 export const isBold = (settings: ColorSettings, key: string): boolean =>
   settings.bold[key] ?? !!COLOR_DEFINITIONS.find((d) => d.key === key)?.bold;
 
-export interface ResolvedTheme {
+interface ResolvedTheme {
   /** CSS variables to set; null removes the variable */
   variables: Record<string, string | null>;
   /** Classes of the root element: the optional colors that have been set */

@@ -2,15 +2,15 @@
 import { dayKey, parseSchedule, scheduleUrl, type DayData } from './tvSchedule';
 
 /** TVmaze keeps its own answers for an hour. Past days change less. */
-export const MAX_AGE_MS = 60 * 60 * 1000;
-export const PAST_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_AGE_MS = 60 * 60 * 1000;
+const PAST_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /** TVmaze allows at least 20 requests in 10 seconds; stay a little below that */
 export const LIMIT = 18;
 export const LIMIT_MS = 10_000;
 const ATTEMPTS = 4;
 
-export interface Wanted {
+interface Wanted {
   source: string;
   date: string;
 }

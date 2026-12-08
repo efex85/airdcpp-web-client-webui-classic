@@ -29,7 +29,7 @@ export const parseAuthInfo = (data: unknown): AuthInfo => {
 export const ssoLoginUrl = (info: AuthInfo, here: string): string | null =>
   info.sso && info.ssoUrl ? `${info.ssoUrl}/login?return=${encodeURIComponent(here)}` : null;
 
-export interface SsoResult {
+interface SsoResult {
   token?: string;
   error?: string;
 }

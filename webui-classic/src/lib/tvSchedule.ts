@@ -7,14 +7,14 @@ export type TvRange = 'today' | 'week' | 'month' | 'nextmonth';
 
 /* Sources: the schedule of a country, or the one of the streaming services that aren't tied to a country */
 
-export const GLOBAL_STREAMING = 'web';
-export const DEFAULT_SOURCES = [GLOBAL_STREAMING, 'US'];
+const GLOBAL_STREAMING = 'web';
+const DEFAULT_SOURCES = [GLOBAL_STREAMING, 'US'];
 
 /** The United States, the United Kingdom and the Nordic countries */
-export const COUNTRIES = ['US', 'GB', 'DK', 'FI', 'IS', 'NO', 'SE'];
+const COUNTRIES = ['US', 'GB', 'DK', 'FI', 'IS', 'NO', 'SE'];
 
 /** Episodes in other languages are left out. Those without a language are kept: they may well be in one of these. */
-export const LANGUAGES = ['English', 'Danish', 'Finnish', 'Icelandic', 'Norwegian', 'Swedish'];
+const LANGUAGES = ['English', 'Danish', 'Finnish', 'Icelandic', 'Norwegian', 'Swedish'];
 const wantedLanguage = (language: string) => !language || LANGUAGES.includes(language);
 
 export const sourceName = (source: string): string =>
@@ -43,7 +43,7 @@ export const scheduleUrl = (source: string, date: string): string =>
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export const dateKey = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dateKey = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 /** Noon of the day, which stays on the same day when the clocks are changed */
 const dayOf = (key: string): Date => {
@@ -183,7 +183,7 @@ export const episodeCode = (e: TvEpisode): string =>
 
 const formats = new Map<string, { format: Intl.DateTimeFormat; times: Map<number, ZonedTime> }>();
 
-export interface ZonedTime {
+interface ZonedTime {
   date: string;
   weekday: string;
   clock: string;

@@ -47,7 +47,7 @@ interface Arrangement {
 }
 
 /** The widget that follows the pointer, relative to the grid */
-export interface Moving {
+interface Moving {
   id: string;
   left: number;
   top: number;
@@ -60,7 +60,7 @@ interface Held extends Arrangement {
   resizing?: string;
 }
 
-export interface ResizeSession {
+interface ResizeSession {
   /** The width in steps at the start */
   units: number;
   /** …and the widest it can become */

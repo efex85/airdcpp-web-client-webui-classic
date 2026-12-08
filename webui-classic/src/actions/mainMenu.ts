@@ -73,7 +73,7 @@ export const refreshMenu = (): { entries: MenuEntry[]; more?: () => Promise<Menu
     : undefined,
 });
 
-export const fileMenu = (): MenuEntry[] => [
+const fileMenu = (): MenuEntry[] => [
   { label: 'Quick connect…', keys: activeKeys('quick_connect'), onClick: () => void quickConnect() },
   { label: 'Open own file list', keys: activeKeys('own_list'), onClick: () => void openOwnList() },
   'separator',
@@ -107,7 +107,7 @@ export const favoriteMenu = (): MenuEntry[] => {
   ];
 };
 
-export const viewMenu = (): MenuEntry[] => [
+const viewMenu = (): MenuEntry[] => [
   ...(useApp.getState().homeEnabled
     ? [{ label: 'Home', keys: activeKeys('home'), onClick: () => showWindow('home') }]
     : []),
@@ -129,7 +129,7 @@ export const viewMenu = (): MenuEntry[] => [
   },
 ];
 
-export const transferMenu = (): MenuEntry[] => [
+const transferMenu = (): MenuEntry[] => [
   { label: 'Download queue', onClick: () => showWindow('queue') },
   { label: 'Remove completed from the queue', onClick: () => void removeCompleted() },
 ];
@@ -140,7 +140,7 @@ const closeAll = (type: string) =>
     .tabs.filter((key) => windowType(key) === type)
     .forEach((key) => void closeWindow(key));
 
-export const windowListMenu = (): MenuEntry[] => {
+const windowListMenu = (): MenuEntry[] => {
   const state = useApp.getState();
   const count = (type: string) => state.tabs.filter((key) => windowType(key) === type).length;
   return [
@@ -163,7 +163,7 @@ export const windowListMenu = (): MenuEntry[] => {
   ];
 };
 
-export const helpMenu = (): MenuEntry[] => [{ label: 'About', onClick: about }];
+const helpMenu = (): MenuEntry[] => [{ label: 'About', onClick: about }];
 
 export const MAIN_MENU: [string, () => MenuEntry[]][] = [
   ['File', fileMenu],

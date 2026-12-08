@@ -1,7 +1,5 @@
 // Data formats of the AirDC++ Web API (the fields this UI uses)
 
-export type Id = number | string;
-
 export interface LoginResponse {
   session_id: number;
   auth_token: string;
@@ -107,7 +105,7 @@ export interface MessageCounts {
   };
 }
 
-export interface ConnectState {
+interface ConnectState {
   id: 'connected' | 'connecting' | 'disconnected' | 'password' | 'redirect' | 'keyprint_mismatch';
   str: string;
   data?: { hub_url: string };

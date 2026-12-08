@@ -2,7 +2,7 @@
 import type { Transfer } from '../api/types';
 
 /** What the order needs to know about a row */
-export interface Orderable {
+interface Orderable {
   id: number | string;
   download: boolean;
   status: { id: Transfer['status']['id'] };
@@ -14,7 +14,7 @@ export interface Orderable {
  */
 export const HOLD = 3000;
 
-export interface TransferRanks {
+interface TransferRanks {
   /** Lower ranks come first */
   rank: <T extends Orderable>(transfer: T) => number;
   /** When the first of the held rows has to move, null without such rows */

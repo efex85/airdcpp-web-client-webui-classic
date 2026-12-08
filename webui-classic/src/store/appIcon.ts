@@ -19,7 +19,7 @@ import { appIconDoc, isConnected } from './docs';
 const LAST_ICON = 'last-icon';
 
 /** The icons that come with the web UI, with the size of the files */
-export const BUILT_IN_ICONS: Record<Exclude<IconChoice, 'own'>, { src: string; width: number; height: number }> = {
+const BUILT_IN_ICONS: Record<Exclude<IconChoice, 'own'>, { src: string; width: number; height: number }> = {
   default: { src: defaultIcon, width: 225, height: 225 },
   dark: { src: darkIcon, width: 512, height: 512 },
 };

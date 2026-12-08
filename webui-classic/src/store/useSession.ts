@@ -26,7 +26,7 @@ export const useMessages = (key: string, path: string): MessageWrapper[] | undef
   return useApp((s) => s.messages[key]);
 };
 
-export const unreadCount = (counts: MessageCounts | null | undefined): number =>
+const unreadCount = (counts: MessageCounts | null | undefined): number =>
   counts ? Object.values(counts.unread).reduce((sum: number, n) => sum + (n ?? 0), 0) : 0;
 
 const useDocumentVisible = () => {

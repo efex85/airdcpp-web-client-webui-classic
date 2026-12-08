@@ -26,7 +26,7 @@ const decodeEntities = (text: string): string =>
   });
 
 /** Corrects the errors that are common in feeds, as the XML parser of the browser refuses the whole document */
-export const repairXml = (xml: string): string =>
+const repairXml = (xml: string): string =>
   xml
     .trim()
     .split(/(<!\[CDATA\[[\s\S]*?\]\]>)/)
@@ -57,7 +57,7 @@ const text = (parent: Element, ...names: string[]) => (child(parent, ...names)?.
 const label = (value: string) => decodeEntities(value).replace(/\s+/g, ' ').trim();
 
 /** Only web addresses are opened; relative ones are relative to the feed */
-export const webAddress = (address: string, base: string): string => {
+const webAddress = (address: string, base: string): string => {
   if (!address) {
     return '';
   }

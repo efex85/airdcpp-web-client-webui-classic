@@ -19,7 +19,7 @@ import { decodeXml } from '../lib/proxy';
 import { emojiDoc, useDoc } from './docs';
 import { useApp } from './app';
 
-export type PackState =
+type PackState =
   | { status: 'loading' }
   | { status: 'ready'; emoticons: Emoticon[]; /** Listed pictures that couldn't be read */ failed: string[] }
   | { status: 'error'; error: string };

@@ -36,7 +36,7 @@ export const isSingleWidget = (type: WidgetType) => type === 'stats' || type ===
 
 export const MAX_WIDGETS = 50;
 export const MAX_NOTE_LENGTH = 60_000;
-export const DEFAULT_REFRESH_MINUTES = 60;
+const DEFAULT_REFRESH_MINUTES = 60;
 export const WIDGET_HEIGHTS: [rows: number, name: string][] = [
   [1, 'Normal'],
   [2, 'Tall (2 boxes)'],

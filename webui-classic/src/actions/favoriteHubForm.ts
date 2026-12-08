@@ -28,7 +28,7 @@ const text = (key: string, title: string, optional = true): SettingDefinition =>
   optional,
 });
 
-export const favoriteHubFields = (
+const favoriteHubFields = (
   profiles: ShareProfile[],
   values: SettingValues,
   hasPassword: boolean,
@@ -66,7 +66,7 @@ export const favoriteHubFields = (
 ];
 
 /** The password fields of the form as the API expects them */
-export const favoriteHubData = (values: SettingValues): SettingValues => {
+const favoriteHubData = (values: SettingValues): SettingValues => {
   const { password, remove_password, ...data } = values;
   return remove_password ? { ...data, password: '' } : password ? { ...data, password } : data;
 };

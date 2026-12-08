@@ -49,7 +49,7 @@ export const mentionsMe = (message: { has_mention: boolean; from: { flags: strin
   message.has_mention && !message.from.flags.includes('self');
 
 /** An "@" typed at the start of a word, with what follows it up to the caret */
-export interface MentionQuery {
+interface MentionQuery {
   /** Index of the "@" */
   start: number;
   query: string;
@@ -84,14 +84,14 @@ export const applyMention = (text: string, mention: MentionQuery, caret: number,
   return { text: text.slice(0, mention.start) + insert + after, caret: mention.start + insert.length };
 };
 
-export type Command =
+type Command =
   | { type: 'message'; text: string; thirdPerson: boolean }
   | { type: 'clear' }
   | { type: 'help' }
   /** A command that isn't handled here */
   | { type: 'other' };
 
-export const isCommand = (input: string) => input.startsWith('/');
+const isCommand = (input: string) => input.startsWith('/');
 
 /** What the interface does itself; commands are passed on to the client as well (see commandRequests) */
 export const parseCommand = (input: string): Command => {
@@ -113,7 +113,7 @@ export const parseCommand = (input: string): Command => {
   }
 };
 
-export interface MessageRequest {
+interface MessageRequest {
   text: string;
   third_person?: boolean;
 }
