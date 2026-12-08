@@ -1,18 +1,18 @@
 #!/bin/bash
 
 check_config_permissions () {
-    # Check permissions
-    find /.airdcpp -print0 |
+    # Check permissions. The loop reads from a process substitution (not a pipe) so that it runs in this shell
+    # and "exit" stops the script, not only a subshell
     while IFS= read -r -d '' item
     do
         if [[ ! (-r "$item" && -w "$item") ]]
         then
-            echo "Can't read/write configuration."
+            echo "Can't read/write configuration: $item"
             echo "Make sure that UID $(id -u) can read/write the"
-            echo "configuraton directory and all files therin."
+            echo "configuration directory and all files therein."
             exit 1
         fi
-    done
+    done < <(find /.airdcpp -print0)
 }
 
 init_config () {
@@ -38,6 +38,11 @@ validate_id () {
         echo "PUID and PGID variables must be set when container is run as root."
         exit 1
     fi
+    if [[ ! "${PUID}" =~ ^[0-9]+$ || ! "${PGID}" =~ ^[0-9]+$ ]]
+    then
+        echo "PUID and PGID must be numbers."
+        exit 1
+    fi
     if [[ "${PUID}" -lt 101 || "${PGID}" -lt 101 ]]
     then
         echo "PUID must be >= 101 and PGID must be >= 101 due to existing IDs in the image."
@@ -48,10 +53,11 @@ validate_id () {
 
 create_user_and_group () {
     # Create airdcpp user and group if needed
-    if [[ "$(id -u airdcpp &>/dev/null)" != "${PUID}" || "$(id -g airdcpp)" != "${PGID}" ]]
+    if [[ "$(id -u airdcpp 2>/dev/null)" != "${PUID}" || "$(id -g airdcpp 2>/dev/null)" != "${PGID}" ]]
     then
-        groupdel airdcpp &>/dev/null
+        # The user first: a group can't be removed while it is the primary group of a user
         userdel airdcpp &>/dev/null
+        groupdel airdcpp &>/dev/null
         groupadd -f -g ${PGID} airdcpp || exit 1
         useradd -u ${PUID} -g ${PGID} --no-create-home -s /usr/sbin/nologin airdcpp || exit 1
     fi
@@ -154,8 +160,9 @@ else
     validate_id
     create_user_and_group
     create_directories
-    take_ownership
+    # The default configuration is copied before the ownership is set, so that the copied files belong to PUID too
     init_config
+    take_ownership
     setup_auth
     start_sso
 
