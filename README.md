@@ -24,6 +24,8 @@ A Debian based Docker image of AirDC++ Web Client with:
     were treated as mentions of you (tinted and highlighted) – `daemon-pm-mention.patch`
 11. **Single sign-on** (OpenID Connect, for example Authentik) next to or instead of passwords, chosen with the
     `AUTH_MODE` setting – `daemon-sso.patch` and the helper in `sso/`
+12. **A fix for extension downloads**: a wrong buffer size when the checksum of a downloaded extension is checked –
+    `daemon-extension-sha1.patch`
 
 ## The web UI
 
@@ -112,8 +114,7 @@ docker compose up -d
 | `UMASK`         | optional, for example `022`                                                               |
 | `LOG_STARTUP`   | optional; any value prints what the start script does                                     |
 
-The web UI is at `http://host:5600/`. The web UI is part of the image, so there is nothing to choose: the `WEBUI`
-variable of earlier versions is no longer read. The old address `/classic/index.html` forwards to `/`.
+The web UI is at `http://host:5600/`.
 
 ### Login
 
@@ -392,16 +393,12 @@ are already in that file are listed too.
 | `list-runtime-deps.sh`            | finds the runtime library packages during the build                     |
 | `entrypoint.sh`, `.airdcpp/`      | container entrypoint and default config                                 |
 | `build.sh`                        | builds the image, without cache; uploads nothing                        |
-| `daemon-extension-sha1.patch`     | optional daemon fix, not applied by the Dockerfile (see below)          |
+| `.github/workflows/`              | tests on every push; the image is built and pushed by hand, after the tests |
+| `daemon-extension-sha1.patch`     | daemon fix: buffer size of the checksum of downloaded extensions       |
 
-### The optional extension fix
+### The extension checksum fix
 
 The daemon writes the checksum of a downloaded extension with a wrong buffer size. Builds with a compiler
-that checks buffer sizes by default (Ubuntu's, which earlier versions of this image used) abort the daemon
-when an extension with a checksum is downloaded. `daemon-extension-sha1.patch` corrects the size. To apply
-it, add after the other patch lines in the Dockerfile:
-
-```dockerfile
-COPY daemon-extension-sha1.patch /tmp/daemon-extension-sha1.patch
-RUN git apply --check /tmp/daemon-extension-sha1.patch && git apply /tmp/daemon-extension-sha1.patch
-```
+that checks buffer sizes (such as Ubuntu's) abort the daemon when an extension with a checksum is downloaded, and
+with others it is undefined behaviour. `daemon-extension-sha1.patch` corrects the size; the Dockerfile applies it
+after the other patches.

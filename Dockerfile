@@ -20,8 +20,8 @@ RUN npm run build
 # daemon-adl-search.patch (ADL Search, and a crash fix for file lists), daemon-hub-reconnect.patch (a crash fix
 # for hub reconnects), daemon-favorite-users.patch (favorite users), daemon-pm-mention.patch (your own
 # messages in an encrypted private chat don't count as mentions) and daemon-sso.patch (single sign-on, see the
-# AUTH_MODE setting) were made against this exact upstream commit
-# (2.14.1b-91) and are applied in this order.
+# AUTH_MODE setting) and daemon-extension-sha1.patch (checksum of downloaded extensions) were made against this exact
+# upstream commit (2.14.1b-91) and are applied in this order.
 FROM debian:${distro} AS daemon-build
 ARG daemon_repo="https://github.com/airdcpp-web/airdcpp-webclient.git"
 ARG daemon_ref="e330cf88efaeea67768630b5c888dfd989563cdc"
@@ -60,6 +60,8 @@ COPY daemon-pm-mention.patch /tmp/daemon-pm-mention.patch
 RUN git apply --check /tmp/daemon-pm-mention.patch && git apply /tmp/daemon-pm-mention.patch
 COPY daemon-sso.patch /tmp/daemon-sso.patch
 RUN git apply --check /tmp/daemon-sso.patch && git apply /tmp/daemon-sso.patch
+COPY daemon-extension-sha1.patch /tmp/daemon-extension-sha1.patch
+RUN git apply --check /tmp/daemon-extension-sha1.patch && git apply /tmp/daemon-extension-sha1.patch
 
 # The version string normally ends with the suffix that git adds to a modified tree ("-d", e.g. 2.14.1b-91-ge330-d).
 # It is removed by default (empty), giving e.g. 2.14.1b-91-ge330. To add one, use --build-arg version_suffix=-xl
@@ -85,15 +87,7 @@ FROM debian:${distro}
 # Runtime library packages, worked out in stage 2
 COPY --from=daemon-build /runtime-deps.txt /tmp/runtime-deps.txt
 
-# For builds that use the cache: a new value (--build-arg CACHEBUST=...) makes sure that the package/Node.js
-# installation layer is not reused. build.sh builds without any cache.
-ARG CACHEBUST=0
-
-RUN installDeps=' \
-        curl \
-        gnupg \
-    ' \
-    && runtimeDeps=' \
+RUN runtimeDeps=' \
         ca-certificates \
         locales \
         openssl \
@@ -104,20 +98,18 @@ RUN installDeps=' \
     && export DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
     && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends ${installDeps} ${runtimeDeps} $(cat /tmp/runtime-deps.txt) \
-# Install node.js to enable airdcpp extension support.
-# Pinned to the 18.x line before, which reached end-of-life in April 2025 —
-# no more security backports land on it at all, which is why it was sitting
-# on an old, unpatched build (including a 9.8-severity CVE). 24.x is a
-# currently-maintained line, and its newer bundled npm also carries patched
-# versions of tar/minimatch/http-cache-semantics.
-    && curl -sL https://deb.nodesource.com/setup_24.x | bash - \
-    && apt-get install -y --no-install-recommends nodejs \
-    && echo "Package install (build ${CACHEBUST})" \
+    && apt-get install -y --no-install-recommends ${runtimeDeps} $(cat /tmp/runtime-deps.txt) \
 # Cleanup
-    && apt-get purge --autoremove -y ${installDeps} \
     && rm -f /tmp/runtime-deps.txt \
     && rm -rf /var/lib/apt/lists/*
+
+# Node.js for the extensions of the client, taken from the same official Node.js 24 image that builds the web UI
+# (stage 1), instead of a package repository set up with a downloaded script
+COPY --from=webui-build /usr/local/bin/node /usr/local/bin/node
+COPY --from=webui-build /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version && npm --version
 
 # Configure locale
 ENV LANG=en_US.UTF-8
