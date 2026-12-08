@@ -46,6 +46,21 @@ export const Login = () => {
   const passwords = info?.passwords ?? true;
   const sso = info ? ssoLoginUrl(info, `${window.location.origin}${window.location.pathname}`) : null;
 
+  // The form isn't shown until the server has told which ways of signing in it offers. Otherwise a password form that
+  // isn't going to stay would flash up, and the password manager of the browser would offer saved logins for it
+  if (!info) {
+    return (
+      <main className="login">
+        <div className="login-box">
+          <h1 className="dialog-title">AirDC++ Classic</h1>
+          <div className="dialog-body">
+            <p className="muted">Loading…</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="login">
       <form
