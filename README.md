@@ -22,6 +22,8 @@ A Debian based Docker image of AirDC++ Web Client with:
 9. **Favorite users** as in the Windows client – `daemon-favorite-users.patch`
 10. **A fix for private chats**: with an encrypted connection, your own messages that contain the other user's nick
     were treated as mentions of you (tinted and highlighted) – `daemon-pm-mention.patch`
+11. **Single sign-on** (OpenID Connect, for example Authentik) next to or instead of passwords, chosen with the
+    `AUTH_MODE` setting – `daemon-sso.patch` and the helper in `sso/`
 
 ## The web UI
 
@@ -124,6 +126,85 @@ docker compose stop airdcpp
 docker compose run --rm airdcpp --add-user
 docker compose up -d
 ```
+
+### Single sign-on (OpenID Connect)
+
+By default only user name and password work (`AUTH_MODE=simple`). Set `AUTH_MODE` to choose:
+
+| `AUTH_MODE`        | Sign-in                                                                              |
+|--------------------|--------------------------------------------------------------------------------------|
+| `simple` (default) | user name and password only                                                          |
+| `sso`              | single sign-on only. The daemon refuses passwords, for the web UI and for API clients |
+| `all`              | both; the login page shows the form and a **Sign in with SSO** button                |
+
+It is an environment variable and not a setting in the web UI, because it has to be known before anyone has signed
+in, and so that a wrong value in a setting can't lock you out: change the variable and restart the container.
+
+The container then also runs a small helper (`sso/sso.mjs`, no extra packages). It does the OpenID Connect login
+(authorization code flow with PKCE), and sends the browser back to the web UI with a token that is valid for one
+minute and can be used once. The token is signed with a key that is made on every start and only the helper and the
+daemon have. The daemon turns it into a normal session.
+
+1. In the identity provider, make an **OAuth2/OpenID provider** and an application for it. In Authentik: a provider
+   of the type *OAuth2/OpenID Provider*, client type *Confidential* (or *Public*), and the **redirect URI**
+   `<SSO_PUBLIC_URL>/callback`. Scopes: `openid`, `profile` and `email`. The issuer URL is then
+   `https://auth.example.com/application/o/<application slug>/` (it is shown on the provider page).
+2. Nothing else needs forwarding or publishing: the daemon passes the requests for `/sso` on to the helper, which
+   only listens inside the container. `SSO_PUBLIC_URL` is the address of the web UI followed by `/sso`, so the
+   reverse proxy that already serves the web UI is enough.
+3. Make sure that every person who may sign in has a **web user** in the client with the same name, or choose one
+   web user for everyone with `SSO_DAEMON_USER`. The web users (and their permissions) are still those of the client.
+
+```yaml
+services:
+  airdcpp:
+    image: airdcpp-web-client-webui-classic:DATE-TIME
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      AUTH_MODE: all                      # simple, sso or all
+      SSO_ISSUER: https://auth.example.com/application/o/airdcpp/
+      SSO_CLIENT_ID: the-client-id
+      SSO_CLIENT_SECRET: the-client-secret   # leave out for a public client
+      SSO_PUBLIC_URL: https://dc.example.com/sso
+    ports:
+      - "5600:5600"
+      # ...
+```
+
+| Variable             | Meaning                                                                                      |
+|----------------------|----------------------------------------------------------------------------------------------|
+| `AUTH_MODE`          | `simple` (default), `sso` or `all`                                                           |
+| `SSO_ISSUER`         | issuer URL of the provider (required for `sso` and `all`)                                    |
+| `SSO_CLIENT_ID`      | client ID (required)                                                                         |
+| `SSO_CLIENT_SECRET`  | client secret; empty for a public client (PKCE is always used)                               |
+| `SSO_PUBLIC_URL`     | the address of the web UI as the browser reaches it, followed by `/sso` (required), for example `https://dc.example.com/sso`; the redirect URI is this + `/callback` |
+| `SSO_PORT`           | port of the helper inside the container (localhost only), default `5602`; nothing to publish |
+| `SSO_ALLOWED_ORIGINS`| addresses of the web UI that the helper may return to, comma separated. Default: the address of `SSO_PUBLIC_URL`, which is right in all normal cases |
+| `AUTH_PASSWORD_USERS`| in `sso` mode: web users (comma separated) that may still sign in with a password, for API clients that can't use single sign-on, such as a dashboard. The login page still only shows the SSO button |
+| `SSO_SCOPES`         | default `openid profile email`                                                               |
+| `SSO_USER_CLAIM`     | claim with the web user name, default `preferred_username`                                   |
+| `SSO_DAEMON_USER`    | sign everyone in as this web user instead                                                    |
+| `SSO_ALLOWED_GROUPS` | only members of these groups (comma separated) may sign in; the provider's own access rules (in Authentik, the application's policy bindings) apply as well |
+| `SSO_GROUPS_CLAIM`   | claim with the groups, default `groups`                                                      |
+
+Things to know:
+
+- The container stops with a message if `AUTH_MODE` is `sso` or `all` and a required setting is missing.
+- In `sso` mode, passwords stop working everywhere (the web UI and API clients). If the identity provider is
+  down, set `AUTH_MODE=all` (or remove it) and restart the container to use a password again.
+- **API clients** (a dashboard such as Homepage, scripts) sign in with a user name and password. In `sso` mode, make
+  a web user only for that with the permissions it needs and no more, and list it in `AUTH_PASSWORD_USERS`. Only
+  that user can still use a password; everyone else has to use single sign-on. A long random password is a good
+  idea, since it is the one way in that isn't protected by the identity provider. (`AUTH_MODE=all` also works, but
+  lets every web user use a password.)
+- **Log out** ends the session in the client only. The identity provider keeps its own session, so **Sign in with
+  SSO** usually signs you straight back in; end that session in the provider to really sign out.
+- *Keep me logged in* works as with a password: the client keeps a refresh token in the browser.
+- The helper reads the user from the ID token that it gets directly from the provider's token endpoint over TLS (as
+  OpenID Connect allows). Use an `https://` issuer.
+- Every sign-in, and every refusal, is written to the container log (`[sso] ...`); failed token attempts are limited
+  per address like failed passwords.
 
 ### Updating
 
@@ -306,6 +387,8 @@ are already in that file are listed too.
 | `daemon-hub-reconnect.patch`      | daemon fix: crash when reconnecting to a hub                            |
 | `daemon-favorite-users.patch`     | daemon change: lists and changes favorite users                         |
 | `daemon-pm-mention.patch`         | daemon fix: own messages in an encrypted private chat aren't mentions   |
+| `daemon-sso.patch`                | daemon change: single sign-on sessions, `AUTH_MODE`, sign-in discovery  |
+| `sso/sso.mjs`, `sso/sso.test.mjs` | the OpenID Connect helper of the container, and its tests               |
 | `list-runtime-deps.sh`            | finds the runtime library packages during the build                     |
 | `entrypoint.sh`, `.airdcpp/`      | container entrypoint and default config                                 |
 | `build.sh`                        | builds the image, without cache; uploads nothing                        |

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { load } from '../lib/storage';
+import { load, save } from '../lib/storage';
+import { ssoLoginUrl } from '../lib/sso';
 import { useApp } from '../store/app';
 import { cancelResume, login } from '../store/session';
 
@@ -26,7 +27,7 @@ export const SigningIn = () => {
         {slow && (
           <div className="dialog-buttons">
             <button type="button" onClick={cancelResume}>
-              Log in with password
+              Show the login page
             </button>
           </div>
         )}
@@ -41,6 +42,9 @@ export const Login = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(() => load('remember', false));
+  const info = useApp((s) => s.authInfo);
+  const passwords = info?.passwords ?? true;
+  const sso = info ? ssoLoginUrl(info, `${window.location.origin}${window.location.pathname}`) : null;
 
   return (
     <main className="login">
@@ -53,29 +57,33 @@ export const Login = () => {
       >
         <h1 className="dialog-title">AirDC++ Classic</h1>
         <div className="dialog-body">
-          <label className="field">
-            <span>Username</span>
-            <input
-              name="username"
-              autoComplete="username"
-              autoCapitalize="none"
-              autoFocus
-              required
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>Password</span>
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          {passwords && (
+            <>
+              <label className="field">
+                <span>Username</span>
+                <input
+                  name="username"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoFocus={!sso}
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>Password</span>
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+            </>
+          )}
           <label className="check-field">
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
             Keep me logged in
@@ -87,9 +95,21 @@ export const Login = () => {
           )}
         </div>
         <div className="dialog-buttons">
-          <button type="submit" disabled={connecting}>
-            {connecting ? 'Connecting…' : 'Log in'}
-          </button>
+          {sso && (
+            <a
+              className="button"
+              href={sso}
+              aria-disabled={connecting}
+              onClick={() => save('remember', remember)}
+            >
+              Sign in with SSO
+            </a>
+          )}
+          {passwords && (
+            <button type="submit" disabled={connecting}>
+              {connecting ? 'Connecting…' : 'Log in'}
+            </button>
+          )}
         </div>
       </form>
     </main>

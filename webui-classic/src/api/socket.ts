@@ -27,6 +27,7 @@ interface Pending {
 export type Credentials =
   | { grant_type: 'password'; username: string; password: string }
   | { grant_type: 'refresh_token'; refresh_token: string }
+  | { grant_type: 'sso'; token: string }
   | { auth_token: string };
 
 const REQUEST_TIMEOUT_MS = 60_000;

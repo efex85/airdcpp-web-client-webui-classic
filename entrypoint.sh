@@ -63,6 +63,66 @@ take_ownership () {
     chmod -R u+rw /.airdcpp
 }
 
+setup_auth () {
+    # Which sign-in methods are available: simple (user name and password, the default), sso or all.
+    # The daemon reads AUTH_MODE too (and refuses passwords in sso mode)
+    AUTH_MODE="$(echo "${AUTH_MODE:-simple}" | tr '[:upper:]' '[:lower:]')"
+    case "$AUTH_MODE" in
+        simple|sso|all) ;;
+        *)
+            echo "AUTH_MODE must be simple, sso or all (not \"$AUTH_MODE\")."
+            exit 1
+            ;;
+    esac
+    export AUTH_MODE
+
+    if [[ "$AUTH_MODE" == "simple" ]]
+    then
+        return
+    fi
+
+    local missing=""
+    for name in SSO_ISSUER SSO_CLIENT_ID SSO_PUBLIC_URL
+    do
+        if [[ -z "${!name}" ]]
+        then
+            missing="$missing $name"
+        fi
+    done
+    if [[ -n "$missing" ]]
+    then
+        echo "AUTH_MODE=$AUTH_MODE needs these settings:$missing"
+        exit 1
+    fi
+
+    # The daemon passes the requests for /sso on to the helper, so the address has to end with it
+    local path="${SSO_PUBLIC_URL%/}"
+    if [[ "$path" != */sso ]]
+    then
+        echo "SSO_PUBLIC_URL must be the address of the web UI followed by /sso, for example https://dc.example.com/sso"
+        exit 1
+    fi
+
+    # The key that the daemon and the SSO helper share. A new one on every start (tokens live for a minute)
+    AIRDCPP_SSO_SECRET="$(openssl rand -hex 32)" || exit 1
+    export AIRDCPP_SSO_SECRET
+}
+
+start_sso () {
+    # The SSO helper is restarted if it stops. It is run as the same user as the daemon
+    if [[ "$AUTH_MODE" == "simple" ]]
+    then
+        return
+    fi
+
+    if [[ "$(id -u)" -ne 0 ]]
+    then
+        ( while true; do node /sso/sso.mjs; sleep 5; done ) &
+    else
+        ( while true; do runuser -u airdcpp -g airdcpp -- node /sso/sso.mjs; sleep 5; done ) &
+    fi
+}
+
 if [[ ! -z "$LOG_STARTUP" ]]
 then
     set -x
@@ -84,6 +144,8 @@ then
     check_config_permissions
     init_config
     create_directories
+    setup_auth
+    start_sso
 
     # Start airdcppd
     exec /airdcpp-webclient/airdcppd "$@"
@@ -94,6 +156,8 @@ else
     create_directories
     take_ownership
     init_config
+    setup_auth
+    start_sso
 
     # Start airdcppd
     exec runuser -u airdcpp -g airdcpp -- /airdcpp-webclient/airdcppd "$@"

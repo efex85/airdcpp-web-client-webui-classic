@@ -377,6 +377,14 @@ Synced data is stored by the client in `WebUserData.json` in its configuration d
 If two devices change the same note before seeing each other's text, both versions are kept in the note. With a
 client without the patch, everything is stored in the browser and the pages say so.
 
+## Signing in
+
+The login page shows what the server allows (the `AUTH_MODE` variable of the container, see the main README): the
+user name and password form, a **Sign in with SSO** button, or both. After the identity provider login the page
+returns by itself; an error from the provider or the client (for example a name without a matching web user) is
+shown on the login page. *Keep me logged in* applies to both ways of signing in. Pages served by a client without
+the single sign-on patch only show the password form.
+
 ## Transfers
 
 Running downloads are listed first, running uploads second and everything else below them, in the transfer pane and
