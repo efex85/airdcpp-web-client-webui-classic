@@ -1,0 +1,427 @@
+--- a/airdcpp-webapi/web-server/WebUserManager.cpp
++++ b/airdcpp-webapi/web-server/WebUserManager.cpp
+@@ -34,6 +34,13 @@
+ #include <Wincrypt.h>
+ #endif
+ 
++#include <openssl/crypto.h>
++#include <openssl/hmac.h>
++#include <openssl/evp.h>
++
++#include <algorithm>
++#include <cstdlib>
++
+ #include <boost/uuid/uuid.hpp>
+ #include <boost/uuid/uuid_generators.hpp>
+ #include <boost/uuid/uuid_io.hpp>
+@@ -48,8 +55,81 @@
+ #define CONFIG_DIR AppUtil::PATH_USER_CONFIG
+ #define CONFIG_VERSION 1
+ 
++#define SSO_TOKEN_MAX_AGE 120
++
+ namespace webserver {
++	// The key is shared with the SSO helper of the container. It is read once and removed from the environment, so
++	// that it isn't passed on to extensions (child processes).
++	static const string& getSsoSecret() noexcept {
++		static const string secret = []() {
++			string ret;
++			if (const char* value = std::getenv("AIRDCPP_SSO_SECRET")) {
++				ret = value;
++			}
++#ifndef _WIN32
++			unsetenv("AIRDCPP_SSO_SECRET");
++#endif
++			return ret;
++		}();
++		return secret;
++	}
++
++	const string& WebUserManager::getAuthMode() noexcept {
++		static const string mode = []() {
++			string ret = "simple";
++			if (const char* value = std::getenv("AUTH_MODE")) {
++				auto tmp = Text::toLower(value);
++				if (tmp == "sso" || tmp == "all") {
++					ret = tmp;
++				}
++			}
++			return ret;
++		}();
++		return mode;
++	}
++
++	bool WebUserManager::passwordsAllowed() noexcept {
++		return getAuthMode() != "sso";
++	}
++
++	bool WebUserManager::passwordAllowedFor(const string& aUserName) noexcept {
++		if (passwordsAllowed()) {
++			return true;
++		}
++
++		static const StringList users = []() {
++			StringList ret;
++			if (const char* value = std::getenv("AUTH_PASSWORD_USERS")) {
++				const string all = value;
++				size_t start = 0;
++				while (start <= all.size()) {
++					auto end = all.find(',', start);
++					if (end == string::npos) {
++						end = all.size();
++					}
++
++					auto name = all.substr(start, end - start);
++					const auto first = name.find_first_not_of(" \t");
++					const auto last = name.find_last_not_of(" \t");
++					if (first != string::npos) {
++						ret.push_back(name.substr(first, last - first + 1));
++					}
++
++					start = end + 1;
++				}
++			}
++			return ret;
++		}();
++
++		return std::find(users.begin(), users.end(), aUserName) != users.end();
++	}
++
++	bool WebUserManager::ssoAllowed() noexcept {
++		return getAuthMode() != "simple" && !getSsoSecret().empty();
++	}
++
+ 	WebUserManager::WebUserManager(WebServerManager* aServer) : authFloodCounter(AUTH_FLOOD_PERIOD), wsm(aServer) {
++		getSsoSecret();
+ 		aServer->addListener(this);
+ 	}
+ 
+@@ -128,6 +208,10 @@
+ 			throw std::domain_error(STRING(WEB_SESSIONS_TOO_MANY_ATTEMPTS));
+ 		}
+ 
++		if (!passwordAllowedFor(aUserName)) {
++			throw std::domain_error("Password sign-in is disabled, use single sign-on");
++		}
++
+ 		auto user = getUser(aUserName);
+ 		if (!user || !user->matchPassword(aPassword)) {
+ 			authFloodCounter.addRequest(aIP);
+@@ -137,6 +221,113 @@
+ 		return createSession(user, aSessionToken, aType, aMaxInactivityMinutes, aIP);
+ 	}
+ 
++	static bool decodeBase64Url(const string& aInput, string& output_) noexcept {
++		string tmp = aInput;
++		for (auto& c : tmp) {
++			if (c == '-') {
++				c = '+';
++			} else if (c == '_') {
++				c = '/';
++			} else if (!isalnum(static_cast<unsigned char>(c)) && c != '+' && c != '/') {
++				return false;
++			}
++		}
++
++		while (tmp.size() % 4) {
++			tmp += '=';
++		}
++
++		output_ = Util::base64_decode(tmp);
++		return true;
++	}
++
++	SessionPtr WebUserManager::authenticateSsoToken(const string& aToken, Session::SessionType aType, uint64_t aMaxInactivityMinutes, const string& aIP) {
++		if (authFloodCounter.getFloodStatus(aIP, { AUTH_FLOOD_COUNT, AUTH_FLOOD_COUNT }).type != FloodCounter::FloodType::OK) {
++			wsm->log(STRING_F(WEB_SERVER_MULTIPLE_FAILED_ATTEMPTS, aIP), LogMessage::SEV_WARNING);
++			throw std::domain_error(STRING(WEB_SESSIONS_TOO_MANY_ATTEMPTS));
++		}
++
++		auto fail = [&](const char* aMessage) {
++			authFloodCounter.addRequest(aIP);
++			throw std::domain_error(aMessage);
++		};
++
++		if (!ssoAllowed()) {
++			throw std::domain_error("Single sign-on is not enabled");
++		}
++
++		const auto dot = aToken.find('.');
++		if (dot == string::npos || dot == 0 || aToken.size() > 4096) {
++			fail("Invalid SSO token");
++		}
++
++		const auto payload = aToken.substr(0, dot);
++		const auto signature = aToken.substr(dot + 1);
++
++		// Check the signature first
++		const auto& secret = getSsoSecret();
++		unsigned char mac[EVP_MAX_MD_SIZE];
++		unsigned int macLen = 0;
++		if (!HMAC(EVP_sha256(), secret.data(), static_cast<int>(secret.size()),
++			reinterpret_cast<const unsigned char*>(payload.data()), payload.size(), mac, &macLen)) {
++
++			fail("Invalid SSO token");
++		}
++
++		static const char* hex = "0123456789abcdef";
++		string expected;
++		for (unsigned int i = 0; i < macLen; ++i) {
++			expected += hex[mac[i] >> 4];
++			expected += hex[mac[i] & 15];
++		}
++
++		if (signature.size() != expected.size() || CRYPTO_memcmp(signature.data(), expected.data(), expected.size()) != 0) {
++			fail("Invalid SSO token");
++		}
++
++		string userName, nonce;
++		time_t expires = 0;
++		try {
++			string decoded;
++			if (!decodeBase64Url(payload, decoded)) {
++				fail("Invalid SSO token");
++			}
++
++			auto j = json::parse(decoded);
++			userName = j.at("u").get<string>();
++			nonce = j.at("n").get<string>();
++			expires = j.at("e").get<int64_t>();
++		} catch (const std::domain_error&) {
++			throw;
++		} catch (const std::exception&) {
++			fail("Invalid SSO token");
++		}
++
++		const auto now = GET_TIME();
++		if (expires < now || expires > now + SSO_TOKEN_MAX_AGE || nonce.empty()) {
++			fail("The SSO token has expired, please try again");
++		}
++
++		bool reused = false;
++		{
++			// A token can be used only once
++			WLock l(cs);
++			std::erase_if(usedSsoNonces, [&](const auto& aItem) { return aItem.second < now; });
++			reused = !usedSsoNonces.try_emplace(nonce, expires).second;
++		}
++
++		if (reused) {
++			fail("The SSO token has already been used");
++		}
++
++		auto user = getUser(userName);
++		if (!user) {
++			fail("The single sign-on user has no matching web user");
++		}
++
++		return createSession(user, generateUUID(), aType, aMaxInactivityMinutes, aIP);
++	}
++
+ 	SessionPtr WebUserManager::createSession(const WebUserPtr& aUser, const string& aSessionToken, Session::SessionType aType, uint64_t aMaxInactivityMinutes, const string& aIP) noexcept {
+ 		dcassert(aType != Session::TYPE_BASIC_AUTH || aSessionToken.find(':') != string::npos);
+ 
+--- a/airdcpp-webapi/web-server/WebUserManager.h
++++ b/airdcpp-webapi/web-server/WebUserManager.h
+@@ -44,6 +44,19 @@
+ 		SessionPtr authenticateSession(const string& aUserName, const string& aPassword, Session::SessionType aType, uint64_t aMaxInactivityMinutes, const string& aIP);
+ 		SessionPtr authenticateSession(const string& aRefreshToken, Session::SessionType aType, uint64_t aMaxInactivityMinutes, const string& aIP);
+ 
++		// Single sign-on (see the AUTH_MODE environment variable). The token is made by the SSO helper of the container
++		// after an OpenID Connect login: "<base64url payload>.<hex HMAC-SHA256>". Throws std::domain_error on errors.
++		SessionPtr authenticateSsoToken(const string& aToken, Session::SessionType aType, uint64_t aMaxInactivityMinutes, const string& aIP);
++
++		// "simple" (passwords only, the default), "sso" (single sign-on only) or "all"
++		static const string& getAuthMode() noexcept;
++		static bool passwordsAllowed() noexcept;
++
++		// In "sso" mode, only the web users named in AUTH_PASSWORD_USERS (comma separated, for API clients such as
++		// dashboards that can't use single sign-on) may still sign in with a password
++		static bool passwordAllowedFor(const string& aUserName) noexcept;
++		static bool ssoAllowed() noexcept;
++
+ 		SessionPtr createExtensionSession(const string& aExtensionName) noexcept;
+ 
+ 		SessionList getSessions() const noexcept;
+@@ -101,6 +114,7 @@
+ 		std::map<std::string, SessionPtr> sessionsRemoteId;
+ 		std::map<LocalSessionId, SessionPtr> sessionsLocalId;
+ 		std::map<string, TokenInfo> refreshTokens;
++		std::map<string, time_t> usedSsoNonces;
+ 
+ 		void checkExpiredSessions() noexcept;
+ 		void checkExpiredTokens() noexcept;
+--- a/airdcpp-webapi/web-server/ApiRouter.cpp
++++ b/airdcpp-webapi/web-server/ApiRouter.cpp
+@@ -25,8 +25,13 @@
+ #include <web-server/ApiRequest.h>
+ #include <web-server/Session.h>
+ 
++#include <web-server/WebServerManager.h>
++#include <web-server/WebUserManager.h>
++
+ #include <api/SessionApi.h>
+ 
++#include <cstdlib>
++
+ #include <sstream>
+ 
+ namespace webserver {
+@@ -76,6 +81,24 @@
+ 
+ 	api_return ApiRouter::routeAuthRequest(RouterRequest& aRequest) {
+ 		auto& apiRequest = aRequest.apiRequest;
++		if (apiRequest.getPathTokenAt(0) == "authorize" && apiRequest.getMethod() == METHOD_GET) {
++			// Which ways of signing in the login page should offer
++			json ret = {
++				{ "auth_mode", WebUserManager::getAuthMode() },
++				{ "passwords", WebUserManager::passwordsAllowed() },
++				{ "sso", WebUserManager::ssoAllowed() },
++			};
++
++			if (WebUserManager::ssoAllowed()) {
++				if (const char* url = std::getenv("SSO_PUBLIC_URL")) {
++					ret["sso_url"] = string(url);
++				}
++			}
++
++			apiRequest.setResponseBody(ret);
++			return http::status::ok;
++		}
++
+ 		if (apiRequest.getPathTokenAt(0) == "authorize" && apiRequest.getMethod() == METHOD_POST) {
+ 			return SessionApi::handleLogin(aRequest);
+ 		} else if (apiRequest.getPathTokenAt(0) == "socket" && apiRequest.getMethod() == METHOD_POST) {
+--- a/airdcpp-webapi/api/SessionApi.cpp
++++ b/airdcpp-webapi/api/SessionApi.cpp
+@@ -113,6 +113,15 @@
+ 				apiRequest.setResponseErrorStr(e.what());
+ 				return http::status::unauthorized;
+ 			}
++		} else if (grantType == "sso") {
++			auto token = JsonUtil::getField<string>("token", reqJson, false);
++
++			try {
++				session = um.authenticateSsoToken(token, sessionType, inactivityMinutes, aRequest.ip);
++			} catch (const std::domain_error& e) {
++				apiRequest.setResponseErrorStr(e.what());
++				return http::status::unauthorized;
++			}
+ 		} else if (grantType == "refresh_token") {
+ 			auto refreshToken = JsonUtil::getField<string>("refresh_token", reqJson, false);
+ 
+--- a/airdcpp-webapi/web-server/HttpManager.cpp
++++ b/airdcpp-webapi/web-server/HttpManager.cpp
+@@ -26,6 +26,15 @@
+ #include <web-server/HttpRequest.h>
+ #include <web-server/Session.h>
+ 
++#include <boost/asio/connect.hpp>
++#include <boost/asio/io_context.hpp>
++#include <boost/asio/ip/tcp.hpp>
++#include <boost/beast/core.hpp>
++#include <boost/beast/http.hpp>
++
++#include <cstdlib>
++#include <thread>
++
+ 
+ namespace webserver {
+ 
+@@ -193,6 +202,74 @@
+ 		}
+ 	}
+ 
++	void HttpManager::handleHttpSsoRequest(const HttpRequest& aRequest, IServerEndpoint& ep, ConnectionHdl hdl) {
++		if (aRequest.method != "GET") {
++			setHttpResponse(ep, hdl, http::status::method_not_allowed, "Method not allowed");
++			return;
++		}
++
++		unsigned short port = 5602;
++		if (const char* value = std::getenv("SSO_PORT")) {
++			const auto parsed = Util::toInt(value);
++			if (parsed > 0 && parsed < 65536) {
++				port = static_cast<unsigned short>(parsed);
++			}
++		}
++
++		wsm->onData(aRequest.method + " " + aRequest.path, TransportType::TYPE_HTTP_FILE, Direction::INCOMING, aRequest.ip);
++
++		// The helper may have to ask the identity provider, so don't block the connection handler
++		ep.httpDeferResponse(hdl);
++		std::thread([&ep, hdl, port, target = aRequest.path, cookie = aRequest.getHeader("Cookie")] {
++			namespace beast = boost::beast;
++			using tcp = boost::asio::ip::tcp;
++
++			http::status status = http::status::bad_gateway;
++			std::string body = "The single sign-on helper is not available";
++			StringPairList headers = { { "Content-Type", "text/plain; charset=utf-8" } };
++
++			try {
++				boost::asio::io_context ioc;
++				beast::tcp_stream stream(ioc);
++				stream.expires_after(std::chrono::seconds(20));
++				stream.connect(tcp::endpoint(boost::asio::ip::make_address("127.0.0.1"), port));
++
++				http::request<http::empty_body> req{ http::verb::get, target, 11 };
++				req.set(http::field::host, "127.0.0.1:" + std::to_string(port));
++				req.set(http::field::connection, "close");
++				if (!cookie.empty()) {
++					req.set(http::field::cookie, cookie);
++				}
++				http::write(stream, req);
++
++				beast::flat_buffer buffer;
++				http::response_parser<http::string_body> parser;
++				parser.body_limit(64 * 1024);
++				http::read(stream, buffer, parser);
++
++				const auto& res = parser.get();
++				status = res.result();
++				body = res.body();
++				headers.clear();
++				for (const auto name : { http::field::content_type, http::field::location, http::field::set_cookie, http::field::cache_control }) {
++					auto it = res.find(name);
++					if (it != res.end()) {
++						headers.emplace_back(std::string(to_string(name)), std::string(it->value()));
++					}
++				}
++			} catch (const std::exception&) {
++				// 502 above
++			}
++
++			ep.httpSetStatus(hdl, status);
++			ep.httpSetBody(hdl, body);
++			for (const auto& [name, value] : headers) {
++				ep.httpAppendHeader(hdl, name, value);
++			}
++			ep.httpSendResponse(hdl);
++		}).detach();
++	}
++
+ 	void HttpManager::handleHttpRequest(IServerEndpoint& ep, bool aIsSecure, ConnectionHdl hdl) {
+ 		// Blocking HTTP Handler
+ 		auto ip = ep.getRemoteIp(hdl);
+@@ -209,6 +286,8 @@
+ 			[&ep, hdl](const std::string& name) { return ep.getHeader(hdl, name); }, aIsSecure };
+ 		if (request.path.length() >= 4 && request.path.compare(0, 4, "/api") == 0) {
+ 			handleHttpApiRequest(request, ep, hdl);
++		} else if (WebUserManager::ssoAllowed() && (request.path == "/sso" || request.path.compare(0, 5, "/sso/") == 0 || request.path.compare(0, 5, "/sso?") == 0)) {
++			handleHttpSsoRequest(request, ep, hdl);
+ 		} else {
+ 			handleHttpFileRequest(request, ep, hdl);
+ 		}
+--- a/airdcpp-webapi/web-server/HttpManager.h
++++ b/airdcpp-webapi/web-server/HttpManager.h
+@@ -66,6 +66,10 @@
+ 		void handleHttpApiRequest(const HttpRequest& aRequest, IServerEndpoint& ep, ConnectionHdl hdl);
+ 		void handleHttpFileRequest(const HttpRequest& aRequest, IServerEndpoint& ep, ConnectionHdl hdl);
+ 
++		// Single sign-on: /sso/... is passed on to the SSO helper of the container (a separate process
++		// that listens on localhost only), so that it doesn't need a port or a reverse proxy rule of its own
++		void handleHttpSsoRequest(const HttpRequest& aRequest, IServerEndpoint& ep, ConnectionHdl hdl);
++
+ 		void handleHttpRequest(IServerEndpoint& ep, bool aIsSecure, ConnectionHdl hdl);
+ 
+ 		WebServerManager* wsm;

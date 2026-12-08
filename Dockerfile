@@ -18,8 +18,9 @@ RUN npm run build
 # daemon-user-data.patch (syncing web UI data between devices), daemon-emoticon-packs.patch (emoticon packs from the
 # configuration directory), daemon-failed-connections.patch (failed transfers don't stay in the transfer list),
 # daemon-adl-search.patch (ADL Search, and a crash fix for file lists), daemon-hub-reconnect.patch (a crash fix
-# for hub reconnects), daemon-favorite-users.patch (favorite users) and daemon-pm-mention.patch (your own
-# messages in an encrypted private chat don't count as mentions) were made against this exact upstream commit
+# for hub reconnects), daemon-favorite-users.patch (favorite users), daemon-pm-mention.patch (your own
+# messages in an encrypted private chat don't count as mentions) and daemon-sso.patch (single sign-on, see the
+# AUTH_MODE setting) were made against this exact upstream commit
 # (2.14.1b-91) and are applied in this order.
 FROM debian:${distro} AS daemon-build
 ARG daemon_repo="https://github.com/airdcpp-web/airdcpp-webclient.git"
@@ -57,6 +58,8 @@ COPY daemon-favorite-users.patch /tmp/daemon-favorite-users.patch
 RUN git apply --check /tmp/daemon-favorite-users.patch && git apply /tmp/daemon-favorite-users.patch
 COPY daemon-pm-mention.patch /tmp/daemon-pm-mention.patch
 RUN git apply --check /tmp/daemon-pm-mention.patch && git apply /tmp/daemon-pm-mention.patch
+COPY daemon-sso.patch /tmp/daemon-sso.patch
+RUN git apply --check /tmp/daemon-sso.patch && git apply /tmp/daemon-sso.patch
 
 # The version string normally ends with the suffix that git adds to a modified tree ("-d", e.g. 2.14.1b-91-ge330-d).
 # It is removed by default (empty), giving e.g. 2.14.1b-91-ge330. To add one, use --build-arg version_suffix=-xl
@@ -141,6 +144,9 @@ RUN mkdir -p /.airdcpp /Downloads /Share \
     && chmod a+rwX /.airdcpp /Downloads /Share \
     # Create symlink to configuration directory
     && ln -sf /.airdcpp /airdcpp-webclient/config
+
+# The single sign-on helper (OpenID Connect), started by entrypoint.sh when AUTH_MODE is sso or all
+COPY sso/sso.mjs /sso/sso.mjs
 
 COPY .airdcpp/ /.default-config
 COPY entrypoint.sh /entrypoint.sh

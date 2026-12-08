@@ -11,6 +11,7 @@ import type {
   ViewFile,
 } from '../api/types';
 import type { AwayState } from '../lib/away';
+import type { AuthInfo } from '../lib/sso';
 import { startupTabs, type StartupSettings } from '../lib/startup';
 import { load, save } from '../lib/storage';
 import { mergeOrder, moveItem, orderTabs, savedIndex, savedTabId } from '../lib/tabOrder';
@@ -54,6 +55,8 @@ export interface AppState {
   connection: ConnectionState;
   loginError: string | null;
   login: LoginResponse | null;
+  /** The ways of signing in that the server offers; null until known */
+  authInfo: AuthInfo | null;
   /** A saved login is being used: the login form isn't shown */
   resuming: boolean;
   /** Increases after every (re)connect; views reload their data when it changes */
@@ -93,6 +96,7 @@ export const useApp = create<AppState>(() => ({
   connection: 'login',
   loginError: null,
   login: null,
+  authInfo: null,
   resuming: false,
   generation: 0,
   hubs: [],

@@ -1853,8 +1853,32 @@ textarea[aria-invalid='true'] {
   padding: 0 12px 12px;
 }
 
-.dialog-buttons button {
+.dialog-buttons button,
+.dialog-buttons a.button {
   min-width: 80px;
+}
+
+/* A link that looks like a button (the SSO sign-in) */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--chrome-hover);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+}
+
+a.button:hover,
+a.button:focus-visible {
+  border-color: var(--accent);
+}
+
+a.button[aria-disabled='true'] {
+  pointer-events: none;
+  opacity: 0.65;
 }
 
 .toasts {

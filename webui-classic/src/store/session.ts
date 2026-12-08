@@ -1,6 +1,6 @@
 // Connection handling and the data that is kept up to date while connected
 
-import { ApiError, ApiSocket, getSocketUrl, type Credentials } from '../api/socket';
+import { ApiError, ApiSocket, getBasePath, getSocketUrl, type Credentials } from '../api/socket';
 import type {
   FavoriteHub,
   FilelistSession,
@@ -16,6 +16,7 @@ import type {
 import { hasAccess } from '../lib/access';
 import { awayState } from '../lib/away';
 import { load, save } from '../lib/storage';
+import { parseAuthInfo, PASSWORDS_ONLY, readSsoResult } from '../lib/sso';
 import { loadFavoriteDirectories } from '../actions/download';
 import {
   appendMessage,
@@ -391,6 +392,49 @@ export const login = async (username: string, password: string, remember: boolea
     await onAuthenticated(await socket.connect({ grant_type: 'password', username, password }));
   } catch (e) {
     showLogin((e as Error).message);
+  }
+};
+
+/** Signs in with the token that the SSO helper returned after the identity provider login */
+export const loginSso = async (token: string) => {
+  attempt++;
+  rememberLogin = load('remember', false);
+  requestFreshStart();
+  // "resuming" shows the signing in page, so that the login form (and the password manager of the browser) stays away
+  useApp.setState({ connection: 'connecting', loginError: null, resuming: true });
+  try {
+    await onAuthenticated(await socket.connect({ grant_type: 'sso', token }));
+  } catch (e) {
+    showLogin((e as Error).message);
+  }
+};
+
+/** Asks the server which ways of signing in it offers (the server can only be asked this before signing in) */
+export const loadAuthInfo = async () => {
+  try {
+    const path = `${window.location.origin}${getBasePath(window.location.pathname)}api/v1/sessions/authorize`;
+    const response = await fetch(path, { cache: 'no-store' });
+    useApp.setState({ authInfo: response.ok ? parseAuthInfo(await response.json()) : PASSWORDS_ONLY });
+  } catch {
+    useApp.setState({ authInfo: PASSWORDS_ONLY });
+  }
+};
+
+/** Starts the page: an SSO login that just returned, or else the previous session */
+export const begin = async () => {
+  const result = readSsoResult(window.location.hash);
+  if (result) {
+    // The token must not stay in the address bar or the history
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
+  void loadAuthInfo();
+  if (result?.token) {
+    await loginSso(result.token);
+  } else if (result?.error) {
+    showLogin(result.error);
+  } else {
+    await resume();
   }
 };
 
