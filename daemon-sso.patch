@@ -312,7 +312,7 @@
  
 --- a/airdcpp-webapi/web-server/HttpManager.cpp
 +++ b/airdcpp-webapi/web-server/HttpManager.cpp
-@@ -26,6 +26,15 @@
+@@ -26,6 +26,16 @@
  #include <web-server/HttpRequest.h>
  #include <web-server/Session.h>
  
@@ -322,13 +322,14 @@
 +#include <boost/beast/core.hpp>
 +#include <boost/beast/http.hpp>
 +
++#include <atomic>
 +#include <cstdlib>
 +#include <thread>
 +
  
  namespace webserver {
  
-@@ -193,6 +202,74 @@
+@@ -193,6 +203,110 @@
  		}
  	}
  
@@ -348,9 +349,24 @@
 +
 +		wsm->onData(aRequest.method + " " + aRequest.path, TransportType::TYPE_HTTP_FILE, Direction::INCOMING, aRequest.ip);
 +
++		// Each request is passed on in a thread of its own, and anyone can make these requests before signing in.
++		// Limit how many can be waiting at the same time, so that they can't use up the threads of the process
++		static std::atomic<int> activeRequests = 0;
++		constexpr int MAX_ACTIVE_REQUESTS = 16;
++		if (activeRequests.fetch_add(1) >= MAX_ACTIVE_REQUESTS) {
++			activeRequests--;
++			setHttpResponse(ep, hdl, http::status::service_unavailable, "Too many single sign-on requests, try again later");
++			return;
++		}
++
 +		// The helper may have to ask the identity provider, so don't block the connection handler
 +		ep.httpDeferResponse(hdl);
 +		std::thread([&ep, hdl, port, target = aRequest.path, cookie = aRequest.getHeader("Cookie")] {
++			// Frees the place of this request when the thread ends, however it ends
++			struct Release {
++				~Release() { activeRequests--; }
++			} release;
++
 +			namespace beast = boost::beast;
 +			using tcp = boost::asio::ip::tcp;
 +
@@ -361,8 +377,6 @@
 +			try {
 +				boost::asio::io_context ioc;
 +				beast::tcp_stream stream(ioc);
-+				stream.expires_after(std::chrono::seconds(20));
-+				stream.connect(tcp::endpoint(boost::asio::ip::make_address("127.0.0.1"), port));
 +
 +				http::request<http::empty_body> req{ http::verb::get, target, 11 };
 +				req.set(http::field::host, "127.0.0.1:" + std::to_string(port));
@@ -370,21 +384,44 @@
 +				if (!cookie.empty()) {
 +					req.set(http::field::cookie, cookie);
 +				}
-+				http::write(stream, req);
 +
 +				beast::flat_buffer buffer;
 +				http::response_parser<http::string_body> parser;
 +				parser.body_limit(64 * 1024);
-+				http::read(stream, buffer, parser);
 +
-+				const auto& res = parser.get();
-+				status = res.result();
-+				body = res.body();
-+				headers.clear();
-+				for (const auto name : { http::field::content_type, http::field::location, http::field::set_cookie, http::field::cache_control }) {
-+					auto it = res.find(name);
-+					if (it != res.end()) {
-+						headers.emplace_back(std::string(to_string(name)), std::string(it->value()));
++				// The timeout of a tcp_stream only applies to asynchronous operations, so the request is made with
++				// them: otherwise a helper that doesn't answer would keep this thread (and its place) forever
++				beast::error_code result = boost::asio::error::operation_aborted;
++				stream.expires_after(std::chrono::seconds(20));
++				stream.async_connect(tcp::endpoint(boost::asio::ip::make_address("127.0.0.1"), port), [&](beast::error_code ec) {
++					if (ec) {
++						result = ec;
++						return;
++					}
++
++					http::async_write(stream, req, [&](beast::error_code ec, std::size_t) {
++						if (ec) {
++							result = ec;
++							return;
++						}
++
++						http::async_read(stream, buffer, parser, [&](beast::error_code ec, std::size_t) {
++							result = ec;
++						});
++					});
++				});
++				ioc.run();
++
++				if (!result) {
++					const auto& res = parser.get();
++					status = res.result();
++					body = res.body();
++					headers.clear();
++					for (const auto name : { http::field::content_type, http::field::location, http::field::set_cookie, http::field::cache_control }) {
++						auto it = res.find(name);
++						if (it != res.end()) {
++							headers.emplace_back(std::string(to_string(name)), std::string(it->value()));
++						}
 +					}
 +				}
 +			} catch (const std::exception&) {
@@ -403,7 +440,7 @@
  	void HttpManager::handleHttpRequest(IServerEndpoint& ep, bool aIsSecure, ConnectionHdl hdl) {
  		// Blocking HTTP Handler
  		auto ip = ep.getRemoteIp(hdl);
-@@ -209,6 +286,8 @@
+@@ -209,6 +323,8 @@
  			[&ep, hdl](const std::string& name) { return ep.getHeader(hdl, name); }, aIsSecure };
  		if (request.path.length() >= 4 && request.path.compare(0, 4, "/api") == 0) {
  			handleHttpApiRequest(request, ep, hdl);
