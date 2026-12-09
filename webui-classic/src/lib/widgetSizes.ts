@@ -21,11 +21,11 @@ export const GAP = 8;
 export const ROW = 10;
 /** Steps in the width of a normal box */
 export const BOX_UNITS = 4;
-export const MIN_UNITS = 2;
+const MIN_UNITS = 2;
 /** The tables of System information need more room than lists and notes */
 export const minUnits = (type: WidgetType): number => (type === 'stats' ? 3 : MIN_UNITS);
 /** A window has as many normal boxes side by side as fit with at least this width */
-export const MIN_BOX_WIDTH = 380;
+const MIN_BOX_WIDTH = 380;
 /** The height of a normal box at the normal text size */
 export const NORMAL_HEIGHT = 340;
 const MIN_HEIGHT = 112;

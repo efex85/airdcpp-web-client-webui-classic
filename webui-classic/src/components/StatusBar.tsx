@@ -24,23 +24,23 @@ export const StatusBar = () => {
           <Moon size={11} /> Away
         </button>
       )}
-      {shareSize !== null && <span className="wide">Shared: {formatSize(shareSize)}</span>}
-      <span className="wide" title="Connected / open hubs">
+      {shareSize !== null && <span className="wide st-share">Shared: {formatSize(shareSize)}</span>}
+      <span className="wide st-hubs" title="Connected / open hubs">
         Hubs: {connected}/{hubs.length}
       </span>
-      <span className="wide" title="Downloaded during this session">
+      <span className="wide st-total" title="Downloaded during this session">
         Down: {formatSize(stats.session_downloaded ?? 0)}
       </span>
-      <span className="wide" title="Uploaded during this session">
+      <span className="wide st-total" title="Uploaded during this session">
         Up: {formatSize(stats.session_uploaded ?? 0)}
       </span>
-      <span title={`Download speed, ${stats.downloads ?? 0} running`}>
+      <span className="st-speed" title={`Download speed, ${stats.downloads ?? 0} running`}>
         <ArrowDown size={11} className="i-down" /> {speed(stats.speed_down)}
       </span>
-      <span title={`Upload speed, ${stats.uploads ?? 0} running`}>
+      <span className="st-speed" title={`Upload speed, ${stats.uploads ?? 0} running`}>
         <ArrowUp size={11} className="i-up" /> {speed(stats.speed_up)}
       </span>
-      <span className="wide">Queued: {formatSize(stats.queued_bytes ?? 0)}</span>
+      <span className="wide st-queued">Queued: {formatSize(stats.queued_bytes ?? 0)}</span>
     </footer>
   );
 };

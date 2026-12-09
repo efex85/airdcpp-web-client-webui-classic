@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { checkClaims, idTokenClaims, makeToken, readConfig } from './sso.mjs';
+import { checkClaims, createHandler, idTokenClaims, makeToken, readConfig, sameIssuer } from './sso.mjs';
 
 // Run with: node --test sso/sso.test.mjs
 
@@ -35,6 +35,79 @@ describe('readConfig', () => {
       'https://a.example.com',
       'http://b:5600',
     ]);
+  });
+});
+
+describe('issuer address', () => {
+  it('must be https, except for a provider on the same machine', () => {
+    assert.match(readConfig({ ...env, SSO_ISSUER: 'http://auth.example.com/' }).errors.join(), /https/);
+    assert.match(readConfig({ ...env, SSO_ISSUER: 'not a url' }).errors.join(), /not a valid/);
+    assert.deepEqual(readConfig({ ...env, SSO_ISSUER: 'http://127.0.0.1:9000/' }).errors, []);
+    assert.deepEqual(readConfig({ ...env, SSO_ISSUER: 'http://localhost:9000/' }).errors, []);
+  });
+
+  it('is compared without a trailing slash', () => {
+    assert.equal(sameIssuer('https://a.example.com/o/dc/', 'https://a.example.com/o/dc'), true);
+    assert.equal(sameIssuer('https://a.example.com/o/dc/', 'https://evil.example.com/o/dc/'), false);
+  });
+});
+
+// A minimal stand-in for the request and response objects of node:http
+const call = async (handler, url, cookie = '') => {
+  const res = { status: 0, headers: {}, body: '' };
+  res.writeHead = (status, headers) => Object.assign(res, { status, headers });
+  res.end = (body = '') => (res.body = body);
+  await handler({ method: 'GET', url, headers: { cookie } }, res);
+  return res;
+};
+
+const fakeProvider = (discoveryIssuer, idClaims) => async (url) => {
+  if (String(url).endsWith('/.well-known/openid-configuration')) {
+    return Response.json({
+      issuer: discoveryIssuer,
+      authorization_endpoint: 'https://auth.example.com/authorize',
+      token_endpoint: 'https://auth.example.com/token',
+    });
+  }
+  const payload = Buffer.from(JSON.stringify(idClaims())).toString('base64url');
+  return Response.json({ id_token: `x.${payload}.y` });
+};
+
+describe('sign-in flow', () => {
+  const config = readConfig(env);
+  const target = encodeURIComponent('https://dc.example.com/');
+
+  it('signs in and returns a token for the daemon', async () => {
+    let nonce = '';
+    const handler = createHandler(config, fakeProvider(issuer, () => claims({ nonce })));
+    const login = await call(handler, `/sso/login?return=${target}`);
+    assert.equal(login.status, 302);
+    const auth = new URL(login.headers.Location);
+    nonce = auth.searchParams.get('nonce');
+    const state = auth.searchParams.get('state');
+
+    const back = await call(handler, `/sso/callback?state=${state}&code=c1`, `airdcpp_sso=${state}`);
+    assert.equal(back.status, 302);
+    const token = new URL(back.headers.Location).hash.replace(/^#sso=/, '');
+    const [payload, mac] = token.split('.');
+    assert.equal(mac, createHmac('sha256', 'secret').update(payload).digest('hex'));
+    assert.equal(JSON.parse(Buffer.from(payload, 'base64url').toString()).u, 'nolan');
+
+    // The state can be used only once
+    assert.equal((await call(handler, `/sso/callback?state=${state}&code=c1`, `airdcpp_sso=${state}`)).status, 400);
+  });
+
+  it('refuses a provider configuration for another issuer', async () => {
+    const handler = createHandler(config, fakeProvider('https://evil.example.com/', () => claims()));
+    const res = await call(handler, `/sso/login?return=${target}`);
+    assert.equal(res.status, 502);
+    assert.match(res.body, /another issuer/);
+  });
+
+  it('refuses a return address of another site', async () => {
+    const handler = createHandler(config, fakeProvider(issuer, () => claims()));
+    const res = await call(handler, `/sso/login?return=${encodeURIComponent('https://evil.example.com/')}`);
+    assert.equal(res.status, 400);
   });
 });
 

@@ -6,19 +6,19 @@ import { favoriteUsers, isFavoriteUser } from '../store/favoriteUsers';
 import { socket } from '../store/session';
 import { confirm, showDialog, type MenuEntry } from '../store/ui';
 
-export const addFavoriteUser = (user: HintedUser) =>
+const addFavoriteUser = (user: HintedUser) =>
   socket.post<FavoriteUser>(`users/favorites/${user.cid}`, { hub_url: user.hub_url }).then((added) => {
     favoriteUsers.add(added);
     toast(`${user.nicks} added to favorite users`);
   }, reportError('Add to favorite users'));
 
-export const removeFavoriteUser = (cid: string, nick: string) =>
+const removeFavoriteUser = (cid: string, nick: string) =>
   socket.delete(`users/favorites/${cid}`).then(() => {
     favoriteUsers.remove(cid);
     toast(`${nick} removed from favorite users`);
   }, reportError('Remove from favorite users'));
 
-export type FavoriteChanges = Partial<Pick<FavoriteUser, 'description' | 'auto_grant' | 'override_limiter'>>;
+type FavoriteChanges = Partial<Pick<FavoriteUser, 'description' | 'auto_grant' | 'override_limiter'>>;
 
 export const updateFavoriteUser = (cid: string, changes: FavoriteChanges) =>
   socket

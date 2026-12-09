@@ -1,6 +1,6 @@
 // The notification support of the browser
 
-export type NativeState = 'granted' | 'denied' | 'default' | 'insecure' | 'unsupported';
+type NativeState = 'granted' | 'denied' | 'default' | 'insecure' | 'unsupported';
 
 export const nativeState = (): NativeState => {
   if (!('Notification' in window)) {

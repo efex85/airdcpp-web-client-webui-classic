@@ -12,7 +12,7 @@ export interface Box {
   h: number;
 }
 
-export interface Position {
+interface Position {
   x: number;
   y: number;
 }
@@ -33,9 +33,9 @@ export interface Item {
 }
 
 /** A shrunk widget narrower than this many pixels is of no use: the widgets are then stacked */
-export const MIN_PIXELS = 150;
+const MIN_PIXELS = 150;
 /** …and the tables of System information need more, in proportion to the text size */
-export const MIN_STATS_PIXELS = 200;
+const MIN_STATS_PIXELS = 200;
 
 /** Do two boxes share a part of their width? */
 const sameColumn = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w;
@@ -61,7 +61,7 @@ const below = (box: Box, others: Box[]) =>
  * Moves every box up as far as it goes, below those before it in the list. A `fixed` box isn't moved, and the
  * others make way for it.
  */
-export const compact = (boxes: Box[], fixed?: Box): Box[] => {
+const compact = (boxes: Box[], fixed?: Box): Box[] => {
   const placed: Box[] = [];
   for (const box of boxes) {
     let y = below(box, placed);

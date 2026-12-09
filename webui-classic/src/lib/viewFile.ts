@@ -29,7 +29,7 @@ export const VIEW_LABELS: Record<ViewKind, string> = {
 };
 
 /** The file is in the own share, so it can be opened without downloading it */
-export const isShared = (dupe: Dupe | null | undefined): boolean => !!dupe?.id.startsWith('share_');
+const isShared = (dupe: Dupe | null | undefined): boolean => !!dupe?.id.startsWith('share_');
 
 const isPerson = (user: HintedUser) => !user.flags.includes('bot') && !user.flags.includes('hidden');
 

@@ -1,4 +1,5 @@
-# Builds the image and pushes it to Docker Hub. Runs only when started by hand:
+# Builds the image and pushes it to Docker Hub, after the tests (test.yml) have passed. Runs only when started
+# by hand:
 # Actions > Build Docker image > Run workflow
 #
 # Needed under Settings > Secrets and variables > Actions:
@@ -25,7 +26,12 @@ env:
   IMAGE: rafsis/airdcpp-web-client-webui-classic
 
 jobs:
+  # No image is pushed unless the tests pass
+  test:
+    uses: ./.github/workflows/test.yml
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Choose the tags

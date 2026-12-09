@@ -13,7 +13,7 @@ export interface SearchEntry {
 }
 
 /** What a settings page tells about its content */
-export interface SearchInfo {
+interface SearchInfo {
   /** The settings of the client on the page; their names are asked from the client */
   keys?: string[] | (() => string[]);
   /** Everything else on the page */

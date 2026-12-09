@@ -21,7 +21,8 @@ cd "$(dirname "$0")"
 MISSING=""
 for f in Dockerfile entrypoint.sh .airdcpp daemon-hubcommands.patch daemon-system-uptime.patch \
          daemon-user-data.patch daemon-emoticon-packs.patch daemon-failed-connections.patch daemon-adl-search.patch \
-         list-runtime-deps.sh \
+         daemon-hub-reconnect.patch daemon-favorite-users.patch daemon-pm-mention.patch daemon-sso.patch \
+         daemon-extension-sha1.patch sso/sso.mjs list-runtime-deps.sh \
          webui-classic/package.json webui-classic/package-lock.json webui-classic/index.html webui-classic/src; do
   [ -e "$f" ] || MISSING="$MISSING $f"
 done
@@ -29,12 +30,6 @@ if [ -n "$MISSING" ]; then
   echo "ERROR: these files are missing in $(pwd):" >&2
   for f in $MISSING; do echo "  $f" >&2; done
   echo "Use a complete copy of the project." >&2
-  exit 1
-fi
-
-# An older Dockerfile would build something else
-if ! grep -q 'list-runtime-deps' Dockerfile || ! grep -q 'webui-classic' Dockerfile; then
-  echo "ERROR: this is an old Dockerfile. Use the one that belongs to this version of the project." >&2
   exit 1
 fi
 

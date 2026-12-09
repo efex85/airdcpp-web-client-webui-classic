@@ -8,7 +8,7 @@ import { optionKey, toEditValues } from '../../lib/settingsForm';
 import { favorites, socket } from '../../store/session';
 import { browsePath, type BrowseMode } from '../FileBrowser';
 
-export interface SettingFieldsProps {
+interface SettingFieldsProps {
   definitions: SettingDefinition[];
   values: SettingValues;
   onChange: (key: string, value: unknown) => void;

@@ -31,6 +31,11 @@ const list = (value) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+const isLoopback = (hostname) => hostname === 'localhost' || hostname === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(hostname);
+
+/** Issuer URLs are compared without a trailing slash, as SSO_ISSUER may be written with or without one */
+export const sameIssuer = (a, b) => String(a).replace(/\/+$/, '') === String(b).replace(/\/+$/, '');
+
 export const readConfig = (e = process.env) => {
   const get = (name, fallback = '') => (e[name] ?? fallback).trim();
   const publicUrl = get('SSO_PUBLIC_URL').replace(/\/+$/, '');
@@ -58,6 +63,19 @@ export const readConfig = (e = process.env) => {
   ]) {
     if (!config[key]) {
       config.errors.push(`${label} is not set`);
+    }
+  }
+
+  // The user is read from the ID token without checking its signature, which is only safe when the token comes
+  // directly from the provider over TLS. Plain http is allowed only for a provider on the same machine (tests)
+  if (config.issuer) {
+    try {
+      const url = new URL(config.issuer);
+      if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLoopback(url.hostname))) {
+        config.errors.push('SSO_ISSUER must be an https:// address');
+      }
+    } catch {
+      config.errors.push('SSO_ISSUER is not a valid address');
     }
   }
 
@@ -155,6 +173,10 @@ export const createHandler = (config, fetcher = fetch) => {
       const doc = await response.json();
       if (!doc.authorization_endpoint || !doc.token_endpoint || !doc.issuer) {
         throw new Error('The provider configuration is incomplete');
+      }
+      // OpenID Connect Discovery 4.3: the issuer in the document must be the one that it was fetched for
+      if (!sameIssuer(doc.issuer, config.issuer)) {
+        throw new Error(`The provider configuration is for another issuer (${doc.issuer}); check SSO_ISSUER`);
       }
       discovery = doc;
     }

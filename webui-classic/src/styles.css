@@ -178,6 +178,7 @@ textarea[aria-invalid='true'] {
   position: relative;
   display: flex;
   flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -304,6 +305,100 @@ textarea[aria-invalid='true'] {
   border-top: 1px solid var(--border-strong);
 }
 
+/* The tabs in a column at the left side (the Position of the tabs setting), beside the windows */
+.tabbar-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--chrome);
+}
+
+/* Icons only; the whole list opens over the windows (Position of the tabs: Left, icons only) */
+.rail-layout {
+  display: flex;
+}
+
+.rail-layout > .windows {
+  flex: 1;
+  min-width: 0;
+}
+
+.tabbar-rail {
+  position: relative;
+  flex: none;
+  width: calc(34px * var(--font-scale));
+  border-right: 1px solid var(--border-strong);
+}
+
+.tabbar-side.rail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: 100%;
+  overflow: hidden;
+  transition: width 0.12s ease-out;
+}
+
+.tabbar-side.rail.open {
+  width: calc(230px * var(--font-scale));
+  border-right: 1px solid var(--border-strong);
+  box-shadow: 4px 0 12px rgb(0 0 0 / 0.5);
+}
+
+.tabbar-side.rail:not(.open) .tabbar-title span,
+.tabbar-side.rail:not(.open) .tab > button[role='tab'] span {
+  width: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Keeps the row height identical to the open state, so the icons do not move. */
+.tabbar-side.rail:not(.open) .tab-close {
+  visibility: hidden;
+}
+
+.tabbar-title {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  align-items: center;
+  height: calc(22px * var(--font-scale));
+  padding: 0 6px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
+.tabbar.vertical {
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 2px 2px 2px 2px;
+  border-top: 0;
+  scrollbar-width: thin;
+}
+
+.tabbar.vertical .tab {
+  max-width: none;
+  margin: 0 0 1px;
+  padding-right: 2px;
+  border: 1px solid var(--border);
+  border-right: 0;
+}
+
+.tabbar.vertical .tab.active {
+  border-color: var(--border-strong);
+}
+
+.tabbar.vertical .tab > button[role='tab'] {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  overflow: hidden;
+}
+
 /* While a tab is moved */
 .tabbar.dragging,
 .tabbar.dragging button {
@@ -390,6 +485,33 @@ textarea[aria-invalid='true'] {
   gap: 3px;
   padding: 0 8px;
   border-left: 1px solid var(--border);
+}
+
+.statusbar > span {
+  font-variant-numeric: tabular-nums;
+  justify-content: flex-end;
+  flex: none;
+}
+
+/* Fixed widths (in characters) so the items never move when the numbers change. */
+.statusbar > .st-share {
+  min-width: 19ch;
+}
+
+.statusbar > .st-hubs {
+  min-width: 12ch;
+}
+
+.statusbar > .st-total {
+  min-width: 18ch;
+}
+
+.statusbar > .st-speed {
+  min-width: 17ch;
+}
+
+.statusbar > .st-queued {
+  min-width: 19ch;
 }
 
 .statusbar > .status-log {

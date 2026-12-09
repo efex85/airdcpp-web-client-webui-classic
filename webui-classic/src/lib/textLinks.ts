@@ -2,7 +2,7 @@
 // and magnet addresses are found. The text itself stays exactly as written: ASCII art must keep lining up.
 import { isHubLink, parseMagnet } from './highlight';
 
-export type LinkKind = 'web' | 'hub' | 'magnet';
+type LinkKind = 'web' | 'hub' | 'magnet';
 
 export interface TextPiece {
   text: string;

@@ -6,6 +6,7 @@ import {
   MISC_DEFINITIONS,
   NOTIFICATION_DEFINITIONS,
   saveLocalSettings,
+  TAB_POSITION_DEFINITION,
   useLocalSettings,
 } from '../../../store/localSettings';
 import { Fields, Note, Page, Section, useForm, useRemoteForm } from '../form';
@@ -66,17 +67,19 @@ export const NotificationsPage = withSearch(Notifications, {
   items: [...localEntries(NOTIFICATION_DEFINITIONS), { title: 'Notifications of the browser', words: 'allow' }],
 });
 
+const BROWSER_DEFINITIONS = [TAB_POSITION_DEFINITION, ...MISC_DEFINITIONS];
+
 const BrowserMisc = () => {
-  const form = useLocalForm(MISC_DEFINITIONS);
+  const form = useLocalForm(BROWSER_DEFINITIONS);
   return (
     <Page form={form}>
       <LocalNote />
-      <Fields form={form} keys={MISC_DEFINITIONS.map((d) => d.key)} />
+      <Fields form={form} keys={BROWSER_DEFINITIONS.map((d) => d.key)} />
     </Page>
   );
 };
 
-export const BrowserMiscPage = withSearch(BrowserMisc, { items: localEntries(MISC_DEFINITIONS) });
+export const BrowserMiscPage = withSearch(BrowserMisc, { items: localEntries(BROWSER_DEFINITIONS), words: 'vertical tabs side' });
 
 const CACHE_KEYS = ['history_hub_messages', 'history_pm_messages', 'history_log_messages'];
 const SESSION_KEYS = ['history_hub_sessions', 'history_pm_sessions', 'history_filelist_sessions'];

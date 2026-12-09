@@ -10,7 +10,7 @@ import { socket } from '../store/session';
 import { openMenu } from '../store/ui';
 import { useMarkRead } from '../store/useSession';
 
-export const SeverityIcon = ({ severity }: { severity: Severity }) => {
+const SeverityIcon = ({ severity }: { severity: Severity }) => {
   const Icon =
     severity === 'error' ? CircleAlert : severity === 'warning' ? TriangleAlert : severity === 'verbose' ? MessageCircle : Info;
   return <Icon size={13} className={`severity ${severity}`} aria-label={severity} />;

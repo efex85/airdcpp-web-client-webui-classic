@@ -74,7 +74,7 @@ export const LoadError = ({ error }: { error: string }) =>
     </div>
   ) : null;
 
-export interface ListColumn<T> {
+interface ListColumn<T> {
   title: string;
   render: (item: T) => ReactNode;
   /** Not shown on small screens */
@@ -82,7 +82,7 @@ export interface ListColumn<T> {
   align?: 'right';
 }
 
-export type RowAction = Exclude<MenuEntry, 'separator'>;
+type RowAction = Exclude<MenuEntry, 'separator'>;
 
 interface SimpleListProps<T> {
   label: string;

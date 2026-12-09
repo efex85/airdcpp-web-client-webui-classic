@@ -5,11 +5,11 @@ export const MAX_ROWS = 500;
 /** How many users are listed for a string */
 export const MAX_USERS = 10;
 /** The average is counted over the last minute */
-export const AVERAGE_SECONDS = 60;
+const AVERAGE_SECONDS = 60;
 export const NO_WORDS = '(no search words)';
 
 /** A hub or a user that a string has arrived from */
-export interface SpySource {
+interface SpySource {
   /** The address of a hub, the CID of a user */
   id: string;
   name: string;

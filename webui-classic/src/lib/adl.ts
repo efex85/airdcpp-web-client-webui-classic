@@ -128,7 +128,7 @@ export const downloadName = (name: string) => /^<<<(.*)>>>$/.exec(name)?.[1] ?? 
 
 /* The status line of a file list */
 
-export interface AdlStatusLine {
+interface AdlStatusLine {
   /** "problem": still waiting, as downloading the list has failed for now */
   kind: 'busy' | 'problem' | 'done' | 'failed';
   text: string;

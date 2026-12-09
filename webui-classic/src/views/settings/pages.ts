@@ -68,7 +68,7 @@ const group = (title: string, basic: Entry[], advanced: Entry[] = []): PageGroup
   return { title, pages: [...basic.map(page(false)), ...advanced.map(page(true))] };
 };
 
-export const PAGE_GROUPS: PageGroup[] = [
+const PAGE_GROUPS: PageGroup[] = [
   group(
     'Profile',
     [

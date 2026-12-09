@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { ContextMenuHost } from './components/ContextMenu';
 import { DialogHost, Toasts } from './components/Dialogs';
 import { MenuBar } from './components/MenuBar';
@@ -15,11 +15,9 @@ import { useShownName } from './store/appIcon';
 import { colorsDoc, useDoc } from './store/docs';
 import { useLocalSettings } from './store/localSettings';
 import { logout } from './store/session';
-import { AdlSearchView } from './views/AdlSearch';
 import { FavoriteHubs } from './views/FavoriteHubs';
 import { FavoriteUsers } from './views/FavoriteUsers';
 import { Filelist } from './views/Filelist';
-import { FileViewer } from './views/FileViewer';
 import { Home } from './views/home/Home';
 import { Hub } from './views/Hub';
 import { Login, SigningIn } from './views/Login';
@@ -27,10 +25,14 @@ import { PrivateChat } from './views/PrivateChat';
 import { Queue } from './views/Queue';
 import { SearchView } from './views/Search';
 import { SearchSpy } from './views/SearchSpy';
-import { SettingsView } from './views/settings/Settings';
 import { SystemLog } from './views/SystemLog';
 import { Transfers } from './views/Transfers';
-import { TvSchedule } from './views/TvSchedule';
+
+// Windows that are opened less often, loaded when they are first shown so that the first load of the page is smaller
+const AdlSearchView = lazy(() => import('./views/AdlSearch').then((m) => ({ default: m.AdlSearchView })));
+const FileViewer = lazy(() => import('./views/FileViewer').then((m) => ({ default: m.FileViewer })));
+const SettingsView = lazy(() => import('./views/settings/Settings').then((m) => ({ default: m.SettingsView })));
+const TvSchedule = lazy(() => import('./views/TvSchedule').then((m) => ({ default: m.TvSchedule })));
 
 const WindowContent = ({ tabKey, active }: { tabKey: string; active: boolean }) => {
   const id = windowId(tabKey);
@@ -88,7 +90,9 @@ const Windows = () => {
         .filter((key) => visited.current.has(key))
         .map((key) => (
           <section key={key} className={`pane${key === active ? '' : ' hidden'}`}>
-            <WindowContent tabKey={key} active={key === active} />
+            <Suspense fallback={<div className="view-empty">Loading…</div>}>
+              <WindowContent tabKey={key} active={key === active} />
+            </Suspense>
           </section>
         ))}
       {!tabs.length && <div className="view-empty">No open windows</div>}
@@ -116,6 +120,8 @@ const useDocumentTitle = () => {
 const Main = () => {
   const mobile = useIsMobile();
   const showTransfers = useApp((s) => s.showTransfers && s.active !== 'transfers');
+  const tabsLeft = useLocalSettings((s) => s.tab_position === 'left');
+  const tabsRail = useLocalSettings((s) => s.tab_position === 'rail');
   const reconnecting = useApp((s) => s.connection !== 'connected');
   useShortcuts();
 
@@ -144,11 +150,31 @@ const Main = () => {
           direction="column"
           initial={150}
           min={50}
-          first={<Windows />}
+          // Tabs at the left are beside the windows only, so that the transfers use the whole width
+          first={
+            !mobile && tabsLeft ? (
+              <Splitter
+                id="tabs"
+                direction="row"
+                fixed="first"
+                initial={190}
+                min={100}
+                first={<TabBar vertical />}
+                second={<Windows />}
+              />
+            ) : !mobile && tabsRail ? (
+              <div className="rail-layout">
+                <TabBar vertical rail />
+                <Windows />
+              </div>
+            ) : (
+              <Windows />
+            )
+          }
           second={!mobile && showTransfers ? <Transfers /> : null}
         />
       </div>
-      {!mobile && <TabBar />}
+      {!mobile && !tabsLeft && !tabsRail && <TabBar />}
       <StatusBar />
     </div>
   );

@@ -16,7 +16,7 @@ export class ApiError extends Error {
   }
 }
 
-export type EventHandler = (data: any, entityId: any) => void;
+type EventHandler = (data: any, entityId: any) => void;
 
 interface Pending {
   resolve: (data: any) => void;

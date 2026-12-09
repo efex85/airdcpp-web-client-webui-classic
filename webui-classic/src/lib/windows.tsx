@@ -25,9 +25,9 @@ import { colorsDoc } from '../store/docs';
 import { hubTooltip } from './hubTitle';
 import { currentTabEvent, type TabEventId, type TabHighlights } from './tabEvents';
 
-export type Attention = 'mention' | 'unread' | null;
+type Attention = 'mention' | 'unread' | null;
 
-export interface WindowInfo {
+interface WindowInfo {
   title: string;
   icon: ReactNode;
   attention: Attention;

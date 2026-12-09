@@ -66,7 +66,7 @@ export const quickConnect = async () => {
 
 export const reconnectHub = (hubId: number) => socket.post(`hubs/${hubId}/reconnect`).catch(reportError('Reconnect'));
 
-export const addHubFavorite = (hubId: number) =>
+const addHubFavorite = (hubId: number) =>
   socket.post(`hubs/${hubId}/favorite`).then(
     () => toast('Added to favorite hubs'),
     reportError('Add favorite'),
@@ -136,7 +136,7 @@ export const browseUser = async (user: HintedUser, directory = '/') => {
 };
 
 /** Opens the full file list of a user, also if only a part of it is open */
-export const browseFullList = async (user: HintedUser) => {
+const browseFullList = async (user: HintedUser) => {
   const open = () => openTab(`filelist:${user.cid}`);
   try {
     const list = await socket.post<FilelistSession>('filelists', {
@@ -372,7 +372,7 @@ export const closeWindow = async (key: string) => {
 };
 
 /** The windows of which there is only one */
-export type StaticWindow =
+type StaticWindow =
   | 'home'
   | 'syslog'
   | 'favorites'

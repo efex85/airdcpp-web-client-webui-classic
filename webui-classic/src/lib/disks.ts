@@ -1,6 +1,6 @@
 // Free space of the disks that the client downloads to and shares from
 
-export interface DiskFolder {
+interface DiskFolder {
   name: string;
   path: string;
 }

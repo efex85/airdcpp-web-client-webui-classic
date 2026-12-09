@@ -5,7 +5,7 @@ import type { FilelistItem } from '../api/types';
 import { formatDate, formatSize } from './format';
 
 export type FilterColumn = 'name' | 'type' | 'exact' | 'size' | 'date' | 'tth' | 'any';
-export type TextMethod = 'partial' | 'regex' | 'wildcard' | 'exact';
+type TextMethod = 'partial' | 'regex' | 'wildcard' | 'exact';
 export type Operator = '=' | '>=' | '<=' | '>' | '<' | '!=';
 export type FilterMethod = TextMethod | Operator;
 
@@ -29,9 +29,9 @@ const TEXT_METHODS: [TextMethod, string][] = [
 const OPERATORS: Operator[] = ['=', '>=', '<=', '>', '<', '!='];
 
 /** Whether values of the column can be compared as numbers */
-export const isNumericColumn = (column: FilterColumn) => ['exact', 'size', 'date', 'any'].includes(column);
+const isNumericColumn = (column: FilterColumn) => ['exact', 'size', 'date', 'any'].includes(column);
 
-export const isOperator = (method: FilterMethod): method is Operator => (OPERATORS as string[]).includes(method);
+const isOperator = (method: FilterMethod): method is Operator => (OPERATORS as string[]).includes(method);
 
 export const methodsFor = (column: FilterColumn): [FilterMethod, string][] => [
   ...TEXT_METHODS,
@@ -49,7 +49,7 @@ export interface FilterInput {
 export const emptyFilter: FilterInput = { text: '', column: 'any', method: 'partial', typed: false };
 
 /** ">=1 GiB" -> the operator and "1 GiB" */
-export const splitOperator = (text: string): { operator: Operator | null; rest: string } => {
+const splitOperator = (text: string): { operator: Operator | null; rest: string } => {
   const match = /^(>=|<=|==|!=|<|>|=)/.exec(text);
   if (!match) {
     return { operator: null, rest: text };

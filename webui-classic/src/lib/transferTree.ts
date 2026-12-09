@@ -59,7 +59,7 @@ const transferRow = (t: Transfer, parent: string | null): TransferRow => ({
 const users = (count: number) => `${count} ${count === 1 ? 'user' : 'users'}`;
 
 /** The bundle that a download belongs to; the innermost if bundles contain each other */
-export const bundleOf = (t: Transfer, bundles: QueueBundle[]): QueueBundle | null => {
+const bundleOf = (t: Transfer, bundles: QueueBundle[]): QueueBundle | null => {
   if (!t.download || !t.target) {
     return null;
   }

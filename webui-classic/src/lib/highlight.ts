@@ -1,6 +1,6 @@
 import type { Highlight } from '../api/types';
 
-export type TextPart = { text: string; highlight?: Highlight };
+type TextPart = { text: string; highlight?: Highlight };
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

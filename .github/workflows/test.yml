@@ -1,0 +1,43 @@
+# Runs the tests of the web UI and of the single sign-on helper. Runs on every push and pull request, and is
+# also used by the image workflow (docker-image.yml) before it builds and pushes an image.
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: webui-classic/package-lock.json
+
+      - name: Web UI – install
+        working-directory: webui-classic
+        run: npm ci --no-audit --no-fund
+
+      - name: Web UI – type check and tests
+        working-directory: webui-classic
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Web UI – build
+        working-directory: webui-classic
+        run: npm run build
+
+      - name: Single sign-on helper – tests
+        run: node --test sso/sso.test.mjs
+
+      - name: Start script – syntax
+        run: bash -n entrypoint.sh && sh -n build.sh && sh -n list-runtime-deps.sh
