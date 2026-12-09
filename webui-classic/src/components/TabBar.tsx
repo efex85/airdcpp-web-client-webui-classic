@@ -20,7 +20,7 @@ export const TabBar = ({ vertical = false }: { vertical?: boolean }) => {
     bar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [state.active]);
 
-  return (
+  const strip = (
     <div
       ref={bar}
       className={`tabbar${vertical ? ' vertical' : ''}${dragged ? ' dragging' : ''}`}
@@ -66,5 +66,15 @@ export const TabBar = ({ vertical = false }: { vertical?: boolean }) => {
         );
       })}
     </div>
+  );
+
+  // At the left side the tabs have a heading of their own, in line with the topic of a hub and the headings of its users
+  return vertical ? (
+    <div className="tabbar-side">
+      <div className="tabbar-title">Tabs</div>
+      {strip}
+    </div>
+  ) : (
+    strip
   );
 };

@@ -142,19 +142,31 @@ const Main = () => {
           </button>
         </div>
       )}
-      <div className="app-body">
-        {!mobile && tabsLeft && <TabBar vertical />}
-        <div className="app-main">
-          {/* The splitter is kept on small screens, so that the windows survive a rotation */}
-          <Splitter
-            id="transfers"
-            direction="column"
-            initial={150}
-            min={50}
-            first={<Windows />}
-            second={!mobile && showTransfers ? <Transfers /> : null}
-          />
-        </div>
+      <div className="app-main">
+        {/* The splitter is kept on small screens, so that the windows survive a rotation */}
+        <Splitter
+          id="transfers"
+          direction="column"
+          initial={150}
+          min={50}
+          // Tabs at the left are beside the windows only, so that the transfers use the whole width
+          first={
+            !mobile && tabsLeft ? (
+              <Splitter
+                id="tabs"
+                direction="row"
+                fixed="first"
+                initial={190}
+                min={100}
+                first={<TabBar vertical />}
+                second={<Windows />}
+              />
+            ) : (
+              <Windows />
+            )
+          }
+          second={!mobile && showTransfers ? <Transfers /> : null}
+        />
       </div>
       {!mobile && !tabsLeft && <TabBar />}
       <StatusBar />

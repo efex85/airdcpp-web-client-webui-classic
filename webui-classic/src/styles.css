@@ -174,12 +174,6 @@ textarea[aria-invalid='true'] {
   user-select: none;
 }
 
-.app-body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
 .app-main {
   position: relative;
   display: flex;
@@ -311,15 +305,33 @@ textarea[aria-invalid='true'] {
   border-top: 1px solid var(--border-strong);
 }
 
-/* The tabs in a column at the left side (the Position of the tabs setting) */
+/* The tabs in a column at the left side (the Position of the tabs setting), beside the windows */
+.tabbar-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--chrome);
+}
+
+.tabbar-title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(22px * var(--font-scale));
+  padding: 0 6px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
 .tabbar.vertical {
   flex-direction: column;
-  flex: none;
-  width: calc(190px * var(--font-scale));
+  flex: 1;
+  min-height: 0;
   overflow: hidden auto;
-  padding: 2px 0 2px 2px;
+  padding: 2px 2px 2px 2px;
   border-top: 0;
-  border-right: 1px solid var(--border-strong);
   scrollbar-width: thin;
 }
 
@@ -337,6 +349,7 @@ textarea[aria-invalid='true'] {
 
 .tabbar.vertical .tab > button[role='tab'] {
   flex: 1;
+  justify-content: flex-start;
   text-align: left;
   overflow: hidden;
 }
