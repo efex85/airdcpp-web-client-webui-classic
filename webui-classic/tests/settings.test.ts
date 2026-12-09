@@ -84,6 +84,13 @@ describe('browser settings', () => {
     expect(merged.background_image_url).toBe('');
     expect('other' in merged).toBe(false);
   });
+
+  it('keeps the position of the tabs and ignores other values', () => {
+    expect(LOCAL_DEFAULTS.tab_position).toBe('bottom');
+    expect(mergeLocalSettings(LOCAL_DEFAULTS, { tab_position: 'left' }).tab_position).toBe('left');
+    expect(mergeLocalSettings(LOCAL_DEFAULTS, { tab_position: 'top' }).tab_position).toBe('bottom');
+    expect(mergeLocalSettings({ ...LOCAL_DEFAULTS, tab_position: 'left' }, { tab_position: 3 }).tab_position).toBe('bottom');
+  });
 });
 
 describe('notifications', () => {

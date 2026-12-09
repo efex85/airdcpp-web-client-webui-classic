@@ -120,6 +120,7 @@ const useDocumentTitle = () => {
 const Main = () => {
   const mobile = useIsMobile();
   const showTransfers = useApp((s) => s.showTransfers && s.active !== 'transfers');
+  const tabsLeft = useLocalSettings((s) => s.tab_position === 'left');
   const reconnecting = useApp((s) => s.connection !== 'connected');
   useShortcuts();
 
@@ -141,18 +142,21 @@ const Main = () => {
           </button>
         </div>
       )}
-      <div className="app-main">
-        {/* The splitter is kept on small screens, so that the windows survive a rotation */}
-        <Splitter
-          id="transfers"
-          direction="column"
-          initial={150}
-          min={50}
-          first={<Windows />}
-          second={!mobile && showTransfers ? <Transfers /> : null}
-        />
+      <div className="app-body">
+        {!mobile && tabsLeft && <TabBar vertical />}
+        <div className="app-main">
+          {/* The splitter is kept on small screens, so that the windows survive a rotation */}
+          <Splitter
+            id="transfers"
+            direction="column"
+            initial={150}
+            min={50}
+            first={<Windows />}
+            second={!mobile && showTransfers ? <Transfers /> : null}
+          />
+        </div>
       </div>
-      {!mobile && <TabBar />}
+      {!mobile && !tabsLeft && <TabBar />}
       <StatusBar />
     </div>
   );

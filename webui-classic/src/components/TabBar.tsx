@@ -9,11 +9,12 @@ import { activate, useApp } from '../store/app';
 import { colorsDoc, useDoc } from '../store/docs';
 import { openMenu } from '../store/ui';
 
-export const TabBar = () => {
+/** `vertical`: the tabs are in a column at the left side */
+export const TabBar = ({ vertical = false }: { vertical?: boolean }) => {
   const state = useApp();
   const { highlight } = useDoc(colorsDoc);
   const bar = useRef<HTMLDivElement>(null);
-  const { dragged, onPointerDown } = useDragTabs(bar);
+  const { dragged, onPointerDown } = useDragTabs(bar, vertical);
 
   useEffect(() => {
     bar.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -22,10 +23,14 @@ export const TabBar = () => {
   return (
     <div
       ref={bar}
-      className={`tabbar${dragged ? ' dragging' : ''}`}
+      className={`tabbar${vertical ? ' vertical' : ''}${dragged ? ' dragging' : ''}`}
       role="tablist"
+      aria-orientation={vertical ? 'vertical' : 'horizontal'}
       onWheel={(e) => {
-        e.currentTarget.scrollLeft += e.deltaY;
+        // A column scrolls by itself
+        if (!vertical) {
+          e.currentTarget.scrollLeft += e.deltaY;
+        }
       }}
     >
       {state.tabs.map((key) => {

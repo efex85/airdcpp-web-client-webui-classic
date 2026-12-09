@@ -9,7 +9,8 @@ const THRESHOLD = 5;
 const EDGE = 30;
 const SCROLL_STEP = 8;
 
-export const useDragTabs = (bar: RefObject<HTMLDivElement | null>) => {
+/** `vertical`: the tabs are in a column, so the pointer is followed up and down */
+export const useDragTabs = (bar: RefObject<HTMLDivElement | null>, vertical = false) => {
   const [dragged, setDragged] = useState<string | null>(null);
   const stop = useRef<() => void>(undefined);
 
@@ -22,7 +23,8 @@ export const useDragTabs = (bar: RefObject<HTMLDivElement | null>) => {
 
     stop.current?.();
 
-    const { pointerId, clientX: startX } = event;
+    const { pointerId } = event;
+    const startX = vertical ? event.clientY : event.clientX;
     const original = useApp.getState().tabs.indexOf(key);
     let x = startX;
     let dragging = false;
@@ -35,7 +37,7 @@ export const useDragTabs = (bar: RefObject<HTMLDivElement | null>) => {
       );
       const index = others.filter((tab) => {
         const box = tab.getBoundingClientRect();
-        return box.left + box.width / 2 < x;
+        return vertical ? box.top + box.height / 2 < x : box.left + box.width / 2 < x;
       }).length;
       moveTab(key, index);
     };
@@ -44,10 +46,16 @@ export const useDragTabs = (bar: RefObject<HTMLDivElement | null>) => {
       const element = bar.current;
       if (element) {
         const box = element.getBoundingClientRect();
-        const direction = x < box.left + EDGE ? -1 : x > box.right - EDGE ? 1 : 0;
-        const before = element.scrollLeft;
-        element.scrollLeft += direction * SCROLL_STEP;
-        if (element.scrollLeft !== before) {
+        const [first, last] = vertical ? [box.top, box.bottom] : [box.left, box.right];
+        const direction = x < first + EDGE ? -1 : x > last - EDGE ? 1 : 0;
+        const before = vertical ? element.scrollTop : element.scrollLeft;
+        if (vertical) {
+          element.scrollTop += direction * SCROLL_STEP;
+        } else {
+          element.scrollLeft += direction * SCROLL_STEP;
+        }
+
+        if ((vertical ? element.scrollTop : element.scrollLeft) !== before) {
           place();
         }
       }
@@ -96,7 +104,7 @@ export const useDragTabs = (bar: RefObject<HTMLDivElement | null>) => {
         return;
       }
 
-      x = e.clientX;
+      x = vertical ? e.clientY : e.clientX;
       if (!dragging) {
         if (Math.abs(x - startX) < THRESHOLD) {
           return;

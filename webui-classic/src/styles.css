@@ -174,10 +174,17 @@ textarea[aria-invalid='true'] {
   user-select: none;
 }
 
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .app-main {
   position: relative;
   display: flex;
   flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -302,6 +309,36 @@ textarea[aria-invalid='true'] {
   padding: 0 2px 2px;
   background: var(--chrome);
   border-top: 1px solid var(--border-strong);
+}
+
+/* The tabs in a column at the left side (the Position of the tabs setting) */
+.tabbar.vertical {
+  flex-direction: column;
+  flex: none;
+  width: calc(190px * var(--font-scale));
+  overflow: hidden auto;
+  padding: 2px 0 2px 2px;
+  border-top: 0;
+  border-right: 1px solid var(--border-strong);
+  scrollbar-width: thin;
+}
+
+.tabbar.vertical .tab {
+  max-width: none;
+  margin: 0 0 1px;
+  padding-right: 2px;
+  border: 1px solid var(--border);
+  border-right: 0;
+}
+
+.tabbar.vertical .tab.active {
+  border-color: var(--border-strong);
+}
+
+.tabbar.vertical .tab > button[role='tab'] {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
 }
 
 /* While a tab is moved */

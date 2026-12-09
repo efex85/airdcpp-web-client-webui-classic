@@ -14,6 +14,8 @@ export interface LocalSettings {
   notify_events_error: boolean;
   unread_label_delay: number;
   background_image_url: string;
+  /** 'bottom' or 'left' */
+  tab_position: string;
   /** Percent */
   ui_text_size: number;
   /** Percent, in addition to ui_text_size */
@@ -69,6 +71,17 @@ const select = (
 
 const percentages = (...values: number[]): [number, string][] => values.map((v) => [v, `${v} %`]);
 
+export const TAB_POSITION_DEFINITION: SettingDefinition = select(
+  'tab_position',
+  'Position of the tabs',
+  [
+    ['bottom', 'Bottom'],
+    ['left', 'Left (vertical tabs)'],
+  ],
+  'bottom',
+  'Not used on small screens, where the windows are opened from the menu',
+);
+
 export const TEXT_DEFINITIONS: SettingDefinition[] = [
   select('ui_text_size', 'Text size of the interface', percentages(90, 100, 110, 125, 140), 100),
   select(
@@ -100,7 +113,7 @@ export const TEXT_DEFINITIONS: SettingDefinition[] = [
   ),
 ];
 
-const DEFINITIONS = [...NOTIFICATION_DEFINITIONS, ...MISC_DEFINITIONS, ...TEXT_DEFINITIONS];
+const DEFINITIONS = [...NOTIFICATION_DEFINITIONS, ...MISC_DEFINITIONS, TAB_POSITION_DEFINITION, ...TEXT_DEFINITIONS];
 
 export const LOCAL_DEFAULTS = Object.fromEntries(
   DEFINITIONS.map((def) => [def.key, def.default_value]),
