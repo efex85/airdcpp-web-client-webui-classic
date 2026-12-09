@@ -70,8 +70,13 @@ changed, depends on the permissions of the web user.
   the bottom to a column at the left side (find it by searching for "tabs"). The column has a **Tabs** heading in
   line with the topic and the user list of a hub, and it ends above the transfers, which keep the whole width.
   The tabs are dragged up and down then, and the column scrolls when there are more tabs than fit. Drag the divider
-  beside the column to make it wider or narrower; the width is kept. The setting is stored in the browser, so each device
-  can have its own. It isn't used on small screens, where the windows are opened from the menu.
+  beside the column to make it wider or narrower; the width is kept.
+  The third choice, **Left, icons only**, keeps a narrow strip of tab icons at the left. The icons have the same
+  colors as the tabs have (unread, mentions, private messages and the other events of the *Colors* settings), and the
+  whole list opens over the windows when the mouse is over the strip. It stays open while a tab is dragged or its
+  menu is shown, and Esc closes it.
+  The setting is stored in the browser, so each device can have its own. It isn't used on small screens, where the
+  windows are opened from the menu.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.

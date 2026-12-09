@@ -14,7 +14,7 @@ export interface LocalSettings {
   notify_events_error: boolean;
   unread_label_delay: number;
   background_image_url: string;
-  /** 'bottom' or 'left' */
+  /** 'bottom', 'left' or 'rail' (left, icons only) */
   tab_position: string;
   /** Percent */
   ui_text_size: number;
@@ -77,6 +77,7 @@ export const TAB_POSITION_DEFINITION: SettingDefinition = select(
   [
     ['bottom', 'Bottom'],
     ['left', 'Left (vertical tabs)'],
+    ['rail', 'Left, icons only (opens when the mouse is over it)'],
   ],
   'bottom',
   'Not used on small screens, where the windows are opened from the menu',

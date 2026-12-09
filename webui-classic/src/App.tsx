@@ -121,6 +121,7 @@ const Main = () => {
   const mobile = useIsMobile();
   const showTransfers = useApp((s) => s.showTransfers && s.active !== 'transfers');
   const tabsLeft = useLocalSettings((s) => s.tab_position === 'left');
+  const tabsRail = useLocalSettings((s) => s.tab_position === 'rail');
   const reconnecting = useApp((s) => s.connection !== 'connected');
   useShortcuts();
 
@@ -161,6 +162,11 @@ const Main = () => {
                 first={<TabBar vertical />}
                 second={<Windows />}
               />
+            ) : !mobile && tabsRail ? (
+              <div className="rail-layout">
+                <TabBar vertical rail />
+                <Windows />
+              </div>
             ) : (
               <Windows />
             )
@@ -168,7 +174,7 @@ const Main = () => {
           second={!mobile && showTransfers ? <Transfers /> : null}
         />
       </div>
-      {!mobile && !tabsLeft && <TabBar />}
+      {!mobile && !tabsLeft && !tabsRail && <TabBar />}
       <StatusBar />
     </div>
   );

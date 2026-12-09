@@ -88,6 +88,7 @@ describe('browser settings', () => {
   it('keeps the position of the tabs and ignores other values', () => {
     expect(LOCAL_DEFAULTS.tab_position).toBe('bottom');
     expect(mergeLocalSettings(LOCAL_DEFAULTS, { tab_position: 'left' }).tab_position).toBe('left');
+    expect(mergeLocalSettings(LOCAL_DEFAULTS, { tab_position: 'rail' }).tab_position).toBe('rail');
     expect(mergeLocalSettings(LOCAL_DEFAULTS, { tab_position: 'top' }).tab_position).toBe('bottom');
     expect(mergeLocalSettings({ ...LOCAL_DEFAULTS, tab_position: 'left' }, { tab_position: 3 }).tab_position).toBe('bottom');
   });
