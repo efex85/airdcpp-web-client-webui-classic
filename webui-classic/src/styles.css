@@ -346,28 +346,16 @@ textarea[aria-invalid='true'] {
   box-shadow: 4px 0 12px rgb(0 0 0 / 0.5);
 }
 
-.tabbar-side.rail:not(.open) .tabbar-title {
-  justify-content: center;
-  padding: 0;
-}
-
 .tabbar-side.rail:not(.open) .tabbar-title span,
-.tabbar-side.rail:not(.open) .tab > button[role='tab'] span,
+.tabbar-side.rail:not(.open) .tab > button[role='tab'] span {
+  width: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Keeps the row height identical to the open state, so the icons do not move. */
 .tabbar-side.rail:not(.open) .tab-close {
-  display: none;
-}
-
-.tabbar-side.rail:not(.open) .tabbar.vertical {
-  padding: 2px 0 2px 2px;
-}
-
-.tabbar-side.rail:not(.open) .tab {
-  padding-right: 0;
-}
-
-.tabbar-side.rail:not(.open) .tab > button[role='tab'] {
-  justify-content: center;
-  padding: 4px 0;
+  visibility: hidden;
 }
 
 .tabbar-title {
@@ -497,6 +485,33 @@ textarea[aria-invalid='true'] {
   gap: 3px;
   padding: 0 8px;
   border-left: 1px solid var(--border);
+}
+
+.statusbar > span {
+  font-variant-numeric: tabular-nums;
+  justify-content: flex-end;
+  flex: none;
+}
+
+/* Fixed widths (in characters) so the items never move when the numbers change. */
+.statusbar > .st-share {
+  min-width: 19ch;
+}
+
+.statusbar > .st-hubs {
+  min-width: 12ch;
+}
+
+.statusbar > .st-total {
+  min-width: 18ch;
+}
+
+.statusbar > .st-speed {
+  min-width: 17ch;
+}
+
+.statusbar > .st-queued {
+  min-width: 19ch;
 }
 
 .statusbar > .status-log {
