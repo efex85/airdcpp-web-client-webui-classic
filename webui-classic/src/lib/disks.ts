@@ -1,4 +1,5 @@
 // Free space of the disks that the client downloads to and shares from
+import { formatSize } from './format';
 
 interface DiskFolder {
   name: string;
@@ -23,8 +24,10 @@ export interface Disk {
 const FREE_SPACE_TOLERANCE = 16 * 1024 * 1024;
 
 /**
- * Folders with the same size and free space become one line. The client doesn't tell which disk a folder
- * is on, so two disks with the very same numbers share a line too (the numbers are right for both).
+ * Folders with the same size and free space become one line, also when the free space differs by less than
+ * what is shown (several shares on one pool can report slightly different free space). The client doesn't
+ * tell which disk a folder is on, so two disks with the very same numbers share a line too (the numbers are
+ * right for both).
  */
 export const groupDisks = (folders: DiskFolder[], infos: DiskInfo[]): Disk[] => {
   const disks: Disk[] = [];
@@ -33,7 +36,11 @@ export const groupDisks = (folders: DiskFolder[], infos: DiskInfo[]): Disk[] => 
     const known = !!info && info.total_space > 0 && info.free_space >= 0;
     const free = known ? info.free_space : 0;
     const total = known ? info.total_space : 0;
-    const same = disks.find((d) => d.total === total && Math.abs(d.free - free) <= FREE_SPACE_TOLERANCE);
+    const same = disks.find(
+      (d) =>
+        d.total === total &&
+        (Math.abs(d.free - free) <= FREE_SPACE_TOLERANCE || formatSize(d.free) === formatSize(free)),
+    );
     if (same) {
       same.folders.push(folder);
     } else {

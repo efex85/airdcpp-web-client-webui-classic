@@ -17,7 +17,7 @@ between devices, the emoticon packs, ADL Search and the favorite users need daem
 | Search           | type, size and excluded words, hub selection, sources of grouped results, priority, whole folders, view a file, find an NFO                                        |
 | Search Spy       | the searches of other users as they arrive                                                                                                                         |
 | TV schedule      | TV episodes of today, this week, this month and next month from TVmaze, with filters                                                                               |
-| File lists       | folder tree, filter, **Match ADL**, download to favorite folders or any folder, item details, view files, Find NFO, own list per share profile, "Refresh in share" |
+| File lists       | folder tree (with right-click menu), filter, **Match ADL**, download to favorite folders or any folder, item details, view files, Find NFO, own list per share profile, "Refresh in share" |
 | Viewed files     | text and NFO files (with working links), images, audio and video, one window each                                                                                  |
 | Download queue   | priorities, pause and resume all, files and sources of a bundle, remove a user, rescan or force in share after a failed content check, remove completed            |
 | Transfers        | window and optional bottom pane; remove a file or a user from the queue                                                                                            |
@@ -220,6 +220,10 @@ permission to view the share), as one bar per disk; hover over a bar to see the 
 red when less than a tenth is free. The client doesn't tell which disk a folder is on, so folders that report the same
 size and free space share a bar. In Docker, folders on one disk of the host therefore normally appear together. A
 folder that is missing shows the numbers of the disk where its path would be.
+To count only some folders, open the menu of the System information widget, choose **Settings…** and enter the
+folders, one on each line (for example `/Share`). Then only these are shown, instead of the download folder and the
+shared folders; leave the box empty to go back to those. The setting is saved with the widget, so it is the same on all
+your devices.
 
 ### Recent PMs and searches
 

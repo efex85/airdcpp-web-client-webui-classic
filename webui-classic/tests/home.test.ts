@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { CONFLICT_MARKER, equal, merge, mergeText } from '../src/lib/merge';
 import { sanitizeStartup, startupTabs } from '../src/lib/startup';
 import { rememberWindow, windowAfterClose } from '../src/lib/windowHistory';
-import { createWidget, DEFAULT_WIDGETS, moveWidget, newWidgetId, orderWidgets, sanitizeWidgets } from '../src/lib/widgets';
+import {
+  createWidget,
+  DEFAULT_WIDGETS,
+  moveWidget,
+  newWidgetId,
+  orderWidgets,
+  parseDiskPaths,
+  sanitizeWidgets,
+} from '../src/lib/widgets';
 import {
   columnCount,
   heightPixels,
@@ -109,6 +117,24 @@ describe('combining changes of two devices', () => {
 });
 
 describe('widgets', () => {
+  it('keeps the folders of the disk space only for the statistics', () => {
+    const saved = [
+      { ...createWidget('stats', 's'), disk_paths: ['/Share', 5, '/Other'] },
+      { ...createWidget('stats', 's2'), disk_paths: ['/Share'] },
+      { ...createWidget('rss', 'r'), disk_paths: ['/Share'] },
+      { ...createWidget('notes', 'n'), disk_paths: [] },
+    ];
+    // The first is dropped as a whole value: it has something that isn't text
+    const list = sanitizeWidgets({ list: saved }).list;
+    expect(list.map((w) => w.disk_paths)).toEqual([undefined, undefined, undefined]);
+    expect(sanitizeWidgets({ list: [saved[1]] }).list[0]!.disk_paths).toEqual(['/Share']);
+  });
+
+  it('reads one folder on each line', () => {
+    expect(parseDiskPaths(' /Share \n\n/Data\n/Share\n')).toEqual(['/Share', '/Data']);
+    expect(parseDiskPaths('  \n')).toEqual([]);
+  });
+
   it('can all be removed', () => {
     expect(sanitizeWidgets({ list: [] }).list).toEqual([]);
   });
@@ -326,6 +352,18 @@ describe('disk space', () => {
       ['Films'],
       ['Books'],
     ]);
+  });
+
+  it('does not repeat lines that show the same text', () => {
+    const TiB = 1024 * GiB;
+    const disks = groupDisks(folders, [
+      info(35.9 * TiB, 84.53 * TiB),
+      info(35.9 * TiB - 300 * 1024 * 1024, 84.53 * TiB),
+      info(35.9 * TiB + 2 * GiB, 84.53 * TiB),
+      info(35.9 * TiB - 50 * GiB, 84.53 * TiB),
+      info(35.9 * TiB, 84.53 * TiB),
+    ]);
+    expect(disks.map((d) => d.folders.length)).toEqual([4, 1]);
   });
 
   it('handles folders without numbers', () => {

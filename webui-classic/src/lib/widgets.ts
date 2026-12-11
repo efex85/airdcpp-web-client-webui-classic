@@ -12,6 +12,8 @@ export interface Widget {
   url: string;
   /** A feed is loaded again when it's older than this (RSS widgets) */
   refresh_minutes: number;
+  /** Folders whose disks are shown (System information); none: the download folder and the shared folders */
+  disk_paths?: string[];
   /** A taller height that earlier versions saved for all devices; see lib/widgetSizes */
   rows?: number;
 }
@@ -45,6 +47,15 @@ export const WIDGET_HEIGHTS: [rows: number, name: string][] = [
 
 const validRows = (type: WidgetType, rows: unknown): rows is number =>
   type !== 'stats' && WIDGET_HEIGHTS.some(([value]) => value > 1 && value === rows);
+
+export const MAX_DISK_PATHS = 20;
+
+/** One folder on each line; empty lines and repeats are dropped */
+export const parseDiskPaths = (text: string): string[] =>
+  [...new Set(text.split('\n').map((line) => line.trim().slice(0, 1000)).filter(Boolean))].slice(0, MAX_DISK_PATHS);
+
+const validPaths = (type: WidgetType, paths: unknown): paths is string[] =>
+  type === 'stats' && Array.isArray(paths) && paths.length > 0 && paths.every((p) => typeof p === 'string');
 
 export const createWidget = (type: WidgetType, id: string, values: Partial<Widget> = {}): Widget => ({
   title: '',
@@ -90,6 +101,7 @@ export const sanitizeWidgets = (value: unknown): HomeWidgets => {
         url: typeof item.url === 'string' ? item.url.slice(0, 2000) : '',
         refresh_minutes: minutes >= 1 ? Math.min(minutes, 100_000) : DEFAULT_REFRESH_MINUTES,
         ...(validRows(type, item.rows) ? { rows: item.rows } : {}),
+        ...(validPaths(type, item.disk_paths) ? { disk_paths: parseDiskPaths(item.disk_paths.join('\n')) } : {}),
       }),
     ];
   });

@@ -12,7 +12,16 @@ import { socket } from '../../store/session';
 const INTERVAL = 30_000;
 
 /** The disks of the download folder and, with permission to see them, of the shared folders */
-const loadDisks = async (shares: boolean): Promise<Disk[]> => {
+const loadDisks = async (shares: boolean, chosen: string[]): Promise<Disk[]> => {
+  // Folders that are chosen in the settings of the widget replace the others
+  if (chosen.length) {
+    const infos = await socket.post<DiskInfo[]>('filesystem/disk_info', { paths: chosen });
+    return groupDisks(
+      chosen.map((path) => ({ name: path, path })),
+      infos,
+    );
+  }
+
   const [settings, roots] = await Promise.all([
     socket.post<{ download_directory?: string }>('settings/get', { keys: ['download_directory'] }),
     shares ? socket.get<ShareRoot[]>('share_roots') : Promise.resolve([]),
@@ -32,12 +41,13 @@ const loadDisks = async (shares: boolean): Promise<Disk[]> => {
   return groupDisks(folders, infos);
 };
 
-export const DiskStats = ({ active, held }: { active: boolean; held: boolean }) => {
+export const DiskStats = ({ active, held, paths }: { active: boolean; held: boolean; paths: string[] }) => {
   const access = useAccess();
   const shares = access('share_view');
   const generation = useApp((s) => s.generation);
   const [loaded, setDisks] = useState<Disk[]>([]);
   const disks = useHeld(loaded, held);
+  const chosenKey = paths.join('\n');
 
   useEffect(() => {
     if (!active) {
@@ -46,7 +56,7 @@ export const DiskStats = ({ active, held }: { active: boolean; held: boolean }) 
 
     let current = true;
     const load = () =>
-      void loadDisks(shares).then(
+      void loadDisks(shares, chosenKey ? chosenKey.split('\n') : []).then(
         (result) => current && setDisks(result),
         () => undefined,
       );
@@ -56,7 +66,7 @@ export const DiskStats = ({ active, held }: { active: boolean; held: boolean }) 
       current = false;
       clearInterval(timer);
     };
-  }, [shares, active, generation]);
+  }, [shares, active, generation, chosenKey]);
 
   if (!disks.length) {
     return null;
