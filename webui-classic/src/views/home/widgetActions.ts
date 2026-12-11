@@ -8,6 +8,7 @@ import {
   moveWidget,
   newWidgetId,
   orderWidgets,
+  parseDiskPaths,
   WIDGET_HEIGHTS,
   WIDGET_NAMES,
   type Widget,
@@ -117,6 +118,28 @@ export const addWidgetMenu = (icon: (type: WidgetType) => ReactNode): MenuEntry[
   });
 
 const editWidget = async (widget: Widget) => {
+  if (widget.type === 'stats') {
+    const values = await showDialog({
+      title: `${WIDGET_NAMES.stats}: settings`,
+      fields: [
+        {
+          key: 'disk_paths',
+          label: 'Folders for the disk space (one on each line)',
+          type: 'textarea',
+          value: (widget.disk_paths ?? []).join('\n'),
+          placeholder: 'Empty: the download folder and the shared folders',
+        },
+      ],
+      confirmLabel: 'Save',
+    });
+    if (values) {
+      const paths = parseDiskPaths(String(values.disk_paths ?? ''));
+      updateWidget(widget.id, { disk_paths: paths.length ? paths : undefined });
+    }
+
+    return;
+  }
+
   const values = await askSettings(widget.type, widget);
   if (values) {
     updateWidget(widget.id, values);
@@ -188,14 +211,10 @@ export const widgetMenu = (
   sized: boolean,
   arrangeToFit: (() => void) | undefined,
 ): MenuEntry[] => [
-  ...(widget.type === 'stats'
-    ? []
-    : [
-        {
-          label: widget.type === 'rss' ? 'Settings…' : 'Rename…',
-          onClick: () => void editWidget(widget),
-        },
-      ]),
+  {
+    label: widget.type === 'rss' || widget.type === 'stats' ? 'Settings…' : 'Rename…',
+    onClick: () => void editWidget(widget),
+  },
   ...(sized ? sizeMenu(widget) : orderMenu(widget)),
   ...(arrangeToFit ? [{ label: 'Arrange to fit this window', onClick: arrangeToFit }] : []),
   'separator',

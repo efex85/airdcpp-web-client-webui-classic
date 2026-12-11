@@ -43,7 +43,7 @@ const Row = ({ title, children }: { title: string; children: ReactNode }) => (
   </tr>
 );
 
-export const StatsWidget = ({ active }: { active: boolean }) => {
+export const StatsWidget = ({ active, diskPaths = [] }: { active: boolean; diskPaths?: string[] }) => {
   const access = useAccess();
   const system = useApp((s) => s.login?.system_info);
   const generation = useApp((s) => s.generation);
@@ -183,7 +183,7 @@ export const StatsWidget = ({ active }: { active: boolean }) => {
           </tbody>
         </table>
       )}
-      <DiskStats active={active} held={held} />
+      <DiskStats active={active} held={held} paths={diskPaths} />
       {access('share_view') && <HashingStats active={active} held={held} />}
     </div>
   );

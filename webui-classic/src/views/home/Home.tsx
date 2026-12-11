@@ -41,7 +41,7 @@ const Content = ({ widget, title, active, measure }: ContentProps) => {
       return (
         <div className="widget-scroll">
           <div ref={measure}>
-            <StatsWidget active={active} />
+            <StatsWidget active={active} diskPaths={widget.disk_paths} />
           </div>
         </div>
       );

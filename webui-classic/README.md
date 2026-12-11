@@ -220,6 +220,10 @@ permission to view the share), as one bar per disk; hover over a bar to see the 
 red when less than a tenth is free. The client doesn't tell which disk a folder is on, so folders that report the same
 size and free space share a bar. In Docker, folders on one disk of the host therefore normally appear together. A
 folder that is missing shows the numbers of the disk where its path would be.
+To count only some folders, open the menu of the System information widget, choose **Settings…** and enter the
+folders, one on each line (for example `/Share`). Then only these are shown, instead of the download folder and the
+shared folders; leave the box empty to go back to those. The setting is saved with the widget, so it is the same on all
+your devices.
 
 ### Recent PMs and searches
 
