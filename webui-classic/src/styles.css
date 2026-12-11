@@ -353,9 +353,8 @@ textarea[aria-invalid='true'] {
   visibility: hidden;
 }
 
-/* Keeps the row height identical to the open state, so the icons do not move. */
 .tabbar-side.rail:not(.open) .tab-close {
-  visibility: hidden;
+  display: none;
 }
 
 .tabbar-title {
