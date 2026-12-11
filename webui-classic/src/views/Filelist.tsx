@@ -234,6 +234,35 @@ const View = ({ session, active }: { session: FilelistSession; active: boolean }
   const total = items?.length ?? 0;
   const counted = shown.length === total ? `${total}` : `${shown.length}/${total}`;
 
+  /** The menu of a folder in the tree on the left; it only knows the path, so it has fewer entries than the list */
+  const openTreeMenu = (e: MouseEvent, node: { path: string; name: string }) => {
+    e.preventDefault();
+    const root = node.path === '/';
+    const result = isResultPath(node.path);
+    const name = root ? user.nicks : node.name;
+    openMenu(
+      { x: e.clientX, y: e.clientY },
+      [
+        { label: 'Open', bold: true, onClick: () => void navigate(node.path) },
+        ...(own || root || result ? [] : downloadMenu([directoryDownload(user, node.path, downloadName(node.name))])),
+        ...(canRefresh && !result
+          ? [{ label: 'Refresh in share', onClick: () => void refreshInShare([node.path]) }]
+          : []),
+        'separator',
+        {
+          label: 'Search for the name',
+          disabled: root || result,
+          onClick: () => openSearch({ pattern: node.name, fileType: 'directory' }),
+        },
+        'separator',
+        { label: 'Copy name', onClick: () => void copyText(name) },
+        { label: 'Copy path', onClick: () => void copyText(node.path) },
+      ],
+      undefined,
+      name,
+    );
+  };
+
   const directoryTree = (
     <div className="tree" role="tree" aria-label="Folders">
       {treeRows(tree, expanded, path ?? '/').map(({ node, depth, children, expanded: isOpen }) => (
@@ -265,7 +294,12 @@ const View = ({ session, active }: { session: FilelistSession; active: boolean }
           >
             {isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </button>
-          <button type="button" className="tree-name" onClick={() => void navigate(node.path)}>
+          <button
+            type="button"
+            className="tree-name"
+            onClick={() => void navigate(node.path)}
+            onContextMenu={(e) => openTreeMenu(e.nativeEvent, node)}
+          >
             {node.path === path ? <FolderOpen size={13} className="i-folder" /> : <Folder size={13} className="i-folder" />}
             <span>{node.path === '/' ? user.nicks : node.name}</span>
           </button>

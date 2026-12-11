@@ -17,7 +17,7 @@ between devices, the emoticon packs, ADL Search and the favorite users need daem
 | Search           | type, size and excluded words, hub selection, sources of grouped results, priority, whole folders, view a file, find an NFO                                        |
 | Search Spy       | the searches of other users as they arrive                                                                                                                         |
 | TV schedule      | TV episodes of today, this week, this month and next month from TVmaze, with filters                                                                               |
-| File lists       | folder tree, filter, **Match ADL**, download to favorite folders or any folder, item details, view files, Find NFO, own list per share profile, "Refresh in share" |
+| File lists       | folder tree (with right-click menu), filter, **Match ADL**, download to favorite folders or any folder, item details, view files, Find NFO, own list per share profile, "Refresh in share" |
 | Viewed files     | text and NFO files (with working links), images, audio and video, one window each                                                                                  |
 | Download queue   | priorities, pause and resume all, files and sources of a bundle, remove a user, rescan or force in share after a failed content check, remove completed            |
 | Transfers        | window and optional bottom pane; remove a file or a user from the queue                                                                                            |
