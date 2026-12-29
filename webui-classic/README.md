@@ -77,6 +77,9 @@ changed, depends on the permissions of the web user.
   menu is shown, and Esc closes it.
   The setting is stored in the browser, so each device can have its own. It isn't used on small screens, where the
   windows are opened from the menu.
+- **Default file type of searches**: in the same place, this chooses the file type (Any, Audio, Video, Folder and so
+  on) that a new search starts with. It can still be changed in each search, and a search that is opened from a menu
+  (for the alternates or the name of a file) keeps its own type. It is stored in the browser, like the tab position.
 - The **×** at the top right closes the window that is shown. Windows can also be closed with the **×** on their
   tab, with a middle click on the tab, or from the tab's menu. Closing a connected hub asks first.
 - Closing the shown window returns to the window that you used before it.

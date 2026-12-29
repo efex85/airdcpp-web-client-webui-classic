@@ -21,24 +21,13 @@ import { magnetLink } from '../lib/magnet';
 import { isRememberedSearch, SEARCH_HISTORY_PATH } from '../lib/searchHistory';
 import { emptyResultText, progressIsTimed } from '../lib/searchProgress';
 import { resultFolder } from '../lib/searchSources';
+import { SEARCH_FILE_TYPES } from '../lib/searchTypes';
 import { useIsMobile } from '../lib/useIsMobile';
 import { reportError, useApp } from '../store/app';
 import { useLiveList } from '../store/live';
+import { useLocalSettings } from '../store/localSettings';
 import { getSearch, type SearchModel } from '../store/search';
 import { socket } from '../store/session';
-
-const FILE_TYPES: [string, string][] = [
-  ['any', 'Any'],
-  ['audio', 'Audio'],
-  ['compressed', 'Compressed'],
-  ['document', 'Document'],
-  ['executable', 'Executable'],
-  ['picture', 'Picture'],
-  ['video', 'Video'],
-  ['directory', 'Folder'],
-  ['file', 'File'],
-  ['tth', 'TTH'],
-];
 
 const UNITS: [number, string][] = [
   [1, 'B'],
@@ -180,12 +169,14 @@ export const SearchView = ({ tabKey, active }: { tabKey: string; active: boolean
   const initial = useApp((s) => s.searches.find((x) => x.key === tabKey)?.initial);
   const hubs = useApp((s) => s.hubs);
   const mobile = useIsMobile();
+  // Used by new searches; a search that is opened for something (an alternate, a name) says its own type
+  const defaultType = useLocalSettings((s) => s.search_file_type);
   const results = useLiveList(model.results);
   const status = useSyncExternalStore(model.subscribe, model.getStatus);
   const progress = useSyncExternalStore(model.subscribe, model.getProgress);
 
   const [pattern, setPattern] = useState(initial?.pattern ?? '');
-  const [fileType, setFileType] = useState(initial?.fileType ?? 'any');
+  const [fileType, setFileType] = useState(initial?.fileType ?? defaultType);
   const [min, setMin] = useState({ value: '', unit: 1024 ** 2 });
   const [max, setMax] = useState({ value: '', unit: 1024 ** 2 });
   const [excluded, setExcluded] = useState('');
@@ -318,7 +309,7 @@ export const SearchView = ({ tabKey, active }: { tabKey: string; active: boolean
       <label className="field">
         <span>File type</span>
         <select value={fileType} onChange={(e) => setFileType(e.target.value)}>
-          {FILE_TYPES.map(([id, title]) => (
+          {SEARCH_FILE_TYPES.map(([id, title]) => (
             <option key={id} value={id}>
               {title}
             </option>

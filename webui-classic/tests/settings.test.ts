@@ -94,6 +94,17 @@ describe('browser settings', () => {
   });
 });
 
+describe('search file type', () => {
+  it('starts with any and accepts only the types of a search', () => {
+    expect(LOCAL_DEFAULTS.search_file_type).toBe('any');
+    expect(mergeLocalSettings(LOCAL_DEFAULTS, { search_file_type: 'video' }).search_file_type).toBe('video');
+    expect(mergeLocalSettings(LOCAL_DEFAULTS, { search_file_type: 'directory' }).search_file_type).toBe('directory');
+    expect(mergeLocalSettings(LOCAL_DEFAULTS, { search_file_type: 'tth' }).search_file_type).toBe('any');
+    expect(mergeLocalSettings(LOCAL_DEFAULTS, { search_file_type: 'nonsense' }).search_file_type).toBe('any');
+    expect(mergeLocalSettings({ ...LOCAL_DEFAULTS, search_file_type: 'audio' }, { search_file_type: null }).search_file_type).toBe('any');
+  });
+});
+
 describe('notifications', () => {
   const message = (mention: boolean, flags: string[] = []) =>
     ({ has_mention: mention, reply_to: { flags } }) as any;

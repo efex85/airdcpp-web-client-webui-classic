@@ -1,6 +1,7 @@
 // Settings of this browser (not stored by the client)
 import { create } from 'zustand';
 import type { SettingDefinition } from '../api/settingsTypes';
+import { SEARCH_FILE_TYPES } from '../lib/searchTypes';
 import { load, save } from '../lib/storage';
 
 export interface LocalSettings {
@@ -16,6 +17,8 @@ export interface LocalSettings {
   background_image_url: string;
   /** 'bottom', 'left' or 'rail' (left, icons only) */
   tab_position: string;
+  /** The file type that new searches start with */
+  search_file_type: string;
   /** Percent */
   ui_text_size: number;
   /** Percent, in addition to ui_text_size */
@@ -83,6 +86,15 @@ export const TAB_POSITION_DEFINITION: SettingDefinition = select(
   'Not used on small screens, where the windows are opened from the menu',
 );
 
+export const SEARCH_TYPE_DEFINITION: SettingDefinition = select(
+  'search_file_type',
+  'Default file type of searches',
+  // A search for a TTH is not a type to start with
+  SEARCH_FILE_TYPES.filter(([id]) => id !== 'tth'),
+  'any',
+  'The file type that a new search starts with; it can still be changed for each search',
+);
+
 export const TEXT_DEFINITIONS: SettingDefinition[] = [
   select('ui_text_size', 'Text size of the interface', percentages(90, 100, 110, 125, 140), 100),
   select(
@@ -114,7 +126,7 @@ export const TEXT_DEFINITIONS: SettingDefinition[] = [
   ),
 ];
 
-const DEFINITIONS = [...NOTIFICATION_DEFINITIONS, ...MISC_DEFINITIONS, TAB_POSITION_DEFINITION, ...TEXT_DEFINITIONS];
+const DEFINITIONS = [...NOTIFICATION_DEFINITIONS, ...MISC_DEFINITIONS, TAB_POSITION_DEFINITION, SEARCH_TYPE_DEFINITION, ...TEXT_DEFINITIONS];
 
 export const LOCAL_DEFAULTS = Object.fromEntries(
   DEFINITIONS.map((def) => [def.key, def.default_value]),
