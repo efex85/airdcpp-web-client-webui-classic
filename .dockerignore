@@ -1,3 +1,7 @@
 # Local build output of the Classic UI; the image builds its own
 webui-classic/node_modules
 webui-classic/dist
+# Output of the browser tests, and the files of the browser test workflow
+webui-classic/test-results
+webui-classic/playwright-report
+ci

@@ -30,8 +30,12 @@ jobs:
   test:
     uses: ./.github/workflows/test.yml
 
+  # Nor unless the browser tests pass against an image built from the same commit
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+
   build:
-    needs: test
+    needs: [test, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Choose the tags
