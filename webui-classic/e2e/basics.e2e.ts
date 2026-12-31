@@ -11,7 +11,10 @@ test('logs in and shows the main window', async ({ page }) => {
 
 test('the items of the status bar keep their places when the numbers change', async ({ page }) => {
   await login(page);
-  const items = '.statusbar > span';
+  // The items with numbers; the share size comes a moment after logging in
+  const items = ['st-share', 'st-hubs', 'st-total', 'st-speed', 'st-queued'].map((c) => `.statusbar > .${c}`).join(', ');
+  await expect(page.locator('.statusbar > .st-share')).toBeVisible();
+  await expect(page.locator(items)).toHaveCount(7);
   const before = await box(page, items);
   // Longer numbers in every item, as during a transfer
   await page.locator(items).evaluateAll((elements) => {
