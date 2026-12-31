@@ -24,14 +24,22 @@ index 23c16edd..94615622 100644
  	}
  }
 diff --git a/airdcpp-core/airdcpp/hub/Client.cpp b/airdcpp-core/airdcpp/hub/Client.cpp
-index 8596dec8..32f7b946 100644
+index 8596dec8..b10e40c7 100644
 --- a/airdcpp-core/airdcpp/hub/Client.cpp
 +++ b/airdcpp-core/airdcpp/hub/Client.cpp
-@@ -200,7 +200,16 @@ bool Client::isActiveV6() const noexcept {
+@@ -197,10 +197,25 @@ bool Client::isActiveV6() const noexcept {
+ 	return !v4only() && get(HubSettings::Connection6) != SettingsManager::INCOMING_PASSIVE && get(HubSettings::Connection6) != SettingsManager::INCOMING_DISABLED;
+ }
+ 
++void Client::setConnectionInfo(ConnectionInfo&& aInfo) noexcept {
++	Lock l(connectionInfoCS);
++	connectionInfo = std::move(aInfo);
++}
++
  void Client::destroySocket(const AsyncF& aShutdownAction) noexcept {
  	state = STATE_DISCONNECTED;
- 
--	BufferedSocket::putSocket(sock, aShutdownAction);
++	setConnectionInfo({});
++
 +	auto oldSocket = sock;
 +	if (oldSocket && !aShutdownAction) {
 +		// The socket deletes itself, and until there is a new one, web requests may still ask the hub about its
@@ -40,12 +48,23 @@ index 8596dec8..32f7b946 100644
 +		oldSocket->removeListeners();
 +		sock = nullptr;
 +	}
-+
+ 
+-	BufferedSocket::putSocket(sock, aShutdownAction);
 +	BufferedSocket::putSocket(oldSocket, aShutdownAction);
  }
  
  void Client::connect(bool withKeyprint) noexcept {
-@@ -466,6 +475,10 @@ void Client::doRedirect() noexcept {
+@@ -256,6 +271,9 @@ void Client::on(BufferedSocketListener::Connected) noexcept {
+ 	updateActivity();
+ 	ip = sock->getIp();
+ 	localIp = sock->getLocalIp();
++
++	// The TLS handshake has been completed by now
++	setConnectionInfo({ sock->getEncryptionInfo(), sock->getKeyprint(), sock->isSecure(), sock->isTrusted() });
+ 	
+ 	fire(ClientListener::Connected(), this);
+ 	setConnectState(STATE_PROTOCOL);
+@@ -466,6 +484,11 @@ void Client::doRedirect() noexcept {
  }
  
  void Client::on(BufferedSocketListener::Failed, const string& aLine) noexcept {
@@ -53,10 +72,11 @@ index 8596dec8..32f7b946 100644
 +	// socket may be closing or already deleted, so they must not read it from the socket.
 +	keyprintMismatch = sock && !sock->isKeyprintMatch();
 +
++	setConnectionInfo({});
  	updateCounts(true);
  	clearUsers();
  
-@@ -477,10 +490,13 @@ void Client::on(BufferedSocketListener::Failed, const string& aLine) noexcept {
+@@ -477,10 +500,13 @@ void Client::on(BufferedSocketListener::Failed, const string& aLine) noexcept {
  	}
  
  	fire(ClientListener::Disconnected(), getHubUrl(), aLine);
@@ -71,16 +91,60 @@ index 8596dec8..32f7b946 100644
  }
  
  void Client::callAsync(AsyncF f) noexcept {
+@@ -499,20 +525,25 @@ bool Client::isConnected() const noexcept {
+ 	return s != STATE_CONNECTING && s != STATE_DISCONNECTED; 
+ }
+ 
++// These are asked from other threads, such as web requests, so they use the stored information instead of the socket
+ bool Client::isSocketSecure() const noexcept {
+-	return isConnected() && sock->isSecure();
++	Lock l(connectionInfoCS);
++	return isConnected() && connectionInfo.secure;
+ }
+ 
+ bool Client::isTrusted() const noexcept {
+-	return isConnected() && sock->isTrusted();
++	Lock l(connectionInfoCS);
++	return isConnected() && connectionInfo.trusted;
+ }
+ 
+ std::string Client::getEncryptionInfo() const noexcept {
+-	return isConnected() ? sock->getEncryptionInfo() : Util::emptyString;
++	Lock l(connectionInfoCS);
++	return isConnected() ? connectionInfo.encryption : Util::emptyString;
+ }
+ 
+ ByteVector Client::getKeyprint() const noexcept {
+-	return isConnected() ? sock->getKeyprint() : ByteVector();
++	Lock l(connectionInfoCS);
++	return isConnected() ? connectionInfo.keyprint : ByteVector();
+ }
+ 
+ void Client::updateActivity() noexcept {
 diff --git a/airdcpp-core/airdcpp/hub/Client.h b/airdcpp-core/airdcpp/hub/Client.h
-index 87f54171..7d33ed8e 100644
+index 87f54171..1ef358bf 100644
 --- a/airdcpp-core/airdcpp/hub/Client.h
 +++ b/airdcpp-core/airdcpp/hub/Client.h
-@@ -275,6 +275,9 @@ private:
+@@ -275,6 +275,23 @@ private:
  
  	atomic<State> state { STATE_DISCONNECTED };
  
 +	// Set while the failure of a connection is being reported, as that's as long as its socket knows the result
 +	atomic<bool> keyprintMismatch { false };
++
++	// The encryption of the connection, as other threads (web requests) are told about it. The socket's thread
++	// sets it when the connection is ready and it's cleared when the socket is let go, so that nobody else reads
++	// the socket, which may be closing or deleted by then.
++	struct ConnectionInfo {
++		string encryption;
++		ByteVector keyprint;
++		bool secure = false;
++		bool trusted = false;
++	};
++
++	mutable CriticalSection connectionInfoCS;
++	ConnectionInfo connectionInfo;
++	void setConnectionInfo(ConnectionInfo&& aInfo) noexcept;
 +
  	const string hubUrl;
  	string address;

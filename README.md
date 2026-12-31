@@ -18,7 +18,8 @@ A Debian based Docker image of AirDC++ Web Client with:
    `daemon-failed-connections.patch`
 7. **ADL Search** as in the Windows client, with **Match ADL** in file lists, and a fix for a crash when file lists
    are read while they change – `daemon-adl-search.patch`
-8. **A fix for a crash** when the client reconnects to a hub – `daemon-hub-reconnect.patch`
+8. **A fix for a crash** when the client reconnects to a hub, and for web requests that read a hub's connection while
+   it closes – `daemon-hub-reconnect.patch`
 9. **Favorite users** as in the Windows client – `daemon-favorite-users.patch`
 10. **A fix for private chats**: with an encrypted connection, your own messages that contain the other user's nick
     were treated as mentions of you (tinted and highlighted) – `daemon-pm-mention.patch`
@@ -72,7 +73,8 @@ The script only **builds** an image in your local Docker. It does not upload it 
 `airdcpp-web-client-webui-classic:20260131-1845`. The script prints the name when it is done; no `latest` tag
 is set.
 
-The build runs with `--no-cache`: every step is done again, including compiling the daemon, so each build takes about
+The build runs with `--no-cache` and `--pull`: every step is done again, including compiling the daemon, and the
+Debian and Node.js base images are fetched again, so that their security updates are included. Each build takes about
 as long as the first one.
 
 `IMAGE` and `TAG` can be set as environment variables to use another name or tag, for example
@@ -115,6 +117,14 @@ docker compose up -d
 | `LOG_STARTUP`   | optional; any value prints what the start script does                                     |
 
 The web UI is at `http://host:5600/`.
+
+### Health check
+
+The image has a Docker health check (`healthcheck/healthcheck.mjs`). Once a minute it asks the web server for the
+sign-in options, which needs no account, at the port and address set in the web server settings (HTTP, or HTTPS when
+the HTTP port is turned off). After three failed checks in a row (the first two minutes after a start don't count),
+Docker shows the container as **unhealthy**, as does Unraid. Docker doesn't restart an unhealthy container by
+itself; a tool such as *autoheal* can do that.
 
 ### Login
 
@@ -332,12 +342,22 @@ answered by the thread of the list, which means that they wait while the list is
 
 Before the official daemon connects to a hub again, it discards the old connection, whose own thread then deletes it.
 The daemon could still read the connection after that, which could crash it; in tests that kept reconnecting to many
-hubs this happened within seconds. `daemon-hub-reconnect.patch` changes three things:
+hubs this happened within seconds. `daemon-hub-reconnect.patch` changes four things:
 
 - Whether the connection's thread or the caller deletes it is decided before the thread can act.
 - The pointer to a discarded hub connection is cleared before the connection is deleted.
 - Web requests that ask whether a hub's certificate matched its keyprint get a stored result instead of reading
-  the connection. What the web API reports is unchanged.
+  the connection.
+- The same for the encryption of the connection (protocol and cipher, whether the certificate is trusted, the
+  keyprint): it is stored when the connection is ready and cleared when it is let go. Before, every web request that
+  listed the hubs read these from the connection after only checking that the hub was connected, so a hub that was
+  closed or reconnected in between could be read while its connection was being deleted.
+
+What the web API reports is unchanged. A stress test ran ten minutes against a build with AddressSanitizer: four
+encrypted hubs were opened and closed about 2 300 to 2 900 times and reconnected about 1 000 times, while six threads
+kept listing the hubs (about 450 000 to 490 000 requests). The client didn't crash and nothing was reported, either
+before the last change or after it. So the last change closes a gap that the code had, rather than one that the test
+could hit.
 
 ## Favorite users
 
@@ -392,8 +412,9 @@ are already in that file are listed too.
 | `sso/sso.mjs`, `sso/sso.test.mjs` | the OpenID Connect helper of the container, and its tests               |
 | `list-runtime-deps.sh`            | finds the runtime library packages during the build                     |
 | `entrypoint.sh`, `.airdcpp/`      | container entrypoint and default config                                 |
-| `build.sh`                        | builds the image, without cache; uploads nothing                        |
-| `.github/workflows/`              | tests on every push; the image is built and pushed by hand, after the tests |
+| `healthcheck/`                    | the health check of the container, and its tests                        |
+| `build.sh`                        | builds the image, without cache and with fresh base images; uploads nothing |
+| `.github/workflows/`              | tests and browser tests on every push; the image is built and pushed by hand, after both |
 | `daemon-extension-sha1.patch`     | daemon fix: buffer size of the checksum of downloaded extensions       |
 
 ### The extension checksum fix

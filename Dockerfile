@@ -141,6 +141,11 @@ RUN mkdir -p /.airdcpp /Downloads /Share \
 COPY sso/sso.mjs /sso/sso.mjs
 
 COPY .airdcpp/ /.default-config
+
+# Health check: asks the daemon's web server for the sign-in options (needs no account). Docker then shows the
+# container as unhealthy when the daemon stops answering; it doesn't restart it by itself.
+COPY healthcheck/healthcheck.mjs /healthcheck.mjs
+HEALTHCHECK --interval=60s --timeout=15s --start-period=120s --retries=3 CMD ["node", "/healthcheck.mjs"]
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 EXPOSE 5600 5601 21248 21249

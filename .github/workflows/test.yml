@@ -39,5 +39,8 @@ jobs:
       - name: Single sign-on helper – tests
         run: node --test sso/sso.test.mjs
 
+      - name: Health check – tests
+        run: node --test healthcheck/healthcheck.test.mjs
+
       - name: Start script – syntax
         run: bash -n entrypoint.sh && sh -n build.sh && sh -n list-runtime-deps.sh
