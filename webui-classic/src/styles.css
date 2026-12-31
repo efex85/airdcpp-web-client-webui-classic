@@ -524,6 +524,11 @@ textarea[aria-invalid='true'] {
   color: var(--yellow);
 }
 
+.statusbar > .status-refresh {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
 .reconnecting {
   display: flex;
   align-items: center;

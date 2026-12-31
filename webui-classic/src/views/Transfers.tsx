@@ -8,9 +8,10 @@ import { DataTable, type Column, type RowMenu } from '../components/DataTable';
 import { hasAccess } from '../lib/access';
 import { formatDuration, formatSize, formatSpeed, percent } from '../lib/format';
 import { createTransferOrder } from '../lib/transferOrder';
-import { buildTransferRows, type TransferRow } from '../lib/transferTree';
+import { buildTransferRows, expandedBundles, type TransferRow } from '../lib/transferTree';
 import { reportError } from '../store/app';
 import { useLiveList } from '../store/live';
+import { useLocalSettings } from '../store/localSettings';
 import { bundles as bundleList, socket, transfers } from '../store/session';
 import type { MenuEntry } from '../store/ui';
 import { Progress } from '../components/Progress';
@@ -192,11 +193,19 @@ export const Transfers = () => {
   const bundleItems = useLiveList(bundleList);
   const rowsAll = useMemo(() => buildTransferRows(transferItems, bundleItems), [transferItems, bundleItems]);
   const { items, rank } = useActiveFirst(rowsAll);
-  // Bundles are collapsed until they are opened, as in the Windows client
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  // Bundles are collapsed until they are opened, as in the Windows client, unless the setting opens them. The set
+  // has the bundles that differ from that, so that new bundles follow the setting.
+  const openByDefault = useLocalSettings((s) => s.expand_bundles);
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => setToggled(new Set()), [openByDefault]);
+  const bundleKeys = useMemo(() => rowsAll.filter((r) => r.bundle).map((r) => r.id), [rowsAll]);
+  const expanded = useMemo(
+    () => expandedBundles(openByDefault, bundleKeys, toggled),
+    [openByDefault, bundleKeys, toggled],
+  );
   const toggle = useCallback(
     (key: string) =>
-      setExpanded((old) => {
+      setToggled((old) => {
         const next = new Set(old);
         if (!next.delete(key)) {
           next.add(key);
@@ -207,10 +216,13 @@ export const Transfers = () => {
     [],
   );
   const expandAll = useCallback(
-    () => setExpanded(new Set(rowsAll.filter((r) => r.bundle).map((r) => r.id))),
-    [rowsAll],
+    () => setToggled(openByDefault ? new Set() : new Set(bundleKeys)),
+    [openByDefault, bundleKeys],
   );
-  const collapseAll = useCallback(() => setExpanded(new Set()), []);
+  const collapseAll = useCallback(
+    () => setToggled(openByDefault ? new Set(bundleKeys) : new Set()),
+    [openByDefault, bundleKeys],
+  );
   const tree = useMemo(() => ({ parentOf: (r: TransferRow) => r.parent, expanded, onToggle: toggle }), [expanded, toggle]);
   return (
     <DataTable

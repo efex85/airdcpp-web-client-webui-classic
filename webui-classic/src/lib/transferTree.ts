@@ -33,6 +33,17 @@ export interface TransferRow {
   encryption: string;
 }
 
+/**
+ * The bundle rows that are open
+ * @param openByDefault bundles are open unless closed (the setting to expand them automatically)
+ * @param toggled the bundles that have been opened or closed against that
+ */
+export const expandedBundles = (
+  openByDefault: boolean,
+  bundleKeys: string[],
+  toggled: ReadonlySet<string>,
+): ReadonlySet<string> => (openByDefault ? new Set(bundleKeys.filter((key) => !toggled.has(key))) : toggled);
+
 export const bundleKey = (id: number) => `b${id}`;
 
 const transferRow = (t: Transfer, parent: string | null): TransferRow => ({

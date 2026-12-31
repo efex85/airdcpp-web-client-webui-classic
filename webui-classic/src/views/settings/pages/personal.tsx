@@ -87,7 +87,11 @@ const Text = () => {
 
   return (
     <Page form={form}>
-      <Note>These settings are stored in this browser, so that a phone and a computer can have different sizes.</Note>
+      <Note>
+        {saved.sync_browser_settings
+          ? 'These settings are stored in this browser and synced with your other browsers that have syncing on (Miscellaneous).'
+          : 'These settings are stored in this browser, so that a phone and a computer can have different sizes.'}
+      </Note>
       <Fields form={form} keys={TEXT_DEFINITIONS.map((d) => d.key)} />
       <Section title="Preview">
         <div className="text-preview" aria-label="Preview" style={style}>

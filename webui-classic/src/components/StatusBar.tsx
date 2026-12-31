@@ -1,7 +1,8 @@
-import { ArrowDown, ArrowUp, Moon } from 'lucide-react';
+import { ArrowDown, ArrowUp, Moon, RefreshCw } from 'lucide-react';
 import { showWindow } from '../actions';
 import { toggleAway } from '../actions/mainMenu';
 import { formatSize, formatTime } from '../lib/format';
+import { refreshTooltip } from '../lib/shareRefresh';
 import { useApp } from '../store/app';
 
 const speed = (value: number | undefined) => `${formatSize(value ?? 0)}/s`;
@@ -12,6 +13,7 @@ export const StatusBar = () => {
   const hubs = useApp((s) => s.hubs);
   const shareSize = useApp((s) => s.shareSize);
   const away = useApp((s) => s.away);
+  const refreshes = useApp((s) => s.shareRefreshes);
   const connected = hubs.filter((h) => h.connect_state.id === 'connected').length;
 
   return (
@@ -19,6 +21,12 @@ export const StatusBar = () => {
       <button type="button" className="status-log grow" title={lastEvent?.text} onClick={() => showWindow('syslog')}>
         {lastEvent && `[${formatTime(lastEvent.time)}] ${lastEvent.text}`}
       </button>
+      {refreshes.length > 0 && (
+        <span className="status-refresh" title={refreshTooltip(refreshes)}>
+          <RefreshCw size={11} className={refreshes.some((t) => t.running) ? 'spin' : undefined} />
+          {refreshes.some((t) => t.running) ? 'Refreshing share' : 'Refresh queued'}
+        </span>
+      )}
       {away !== 'off' && (
         <button type="button" className="status-away" title="Away mode is on" onClick={() => void toggleAway()}>
           <Moon size={11} /> Away

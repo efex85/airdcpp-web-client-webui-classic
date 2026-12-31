@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { QueueBundle, Transfer } from '../src/api/types';
 import { arrangeTree } from '../src/lib/table';
-import { buildTransferRows, bundleKey } from '../src/lib/transferTree';
+import { buildTransferRows, bundleKey, expandedBundles } from '../src/lib/transferTree';
 
 const transfer = (id: number, target: string, extra: Partial<Transfer> = {}): Transfer =>
   ({
@@ -124,5 +124,18 @@ describe('arranging a tree', () => {
     expect(a.depth.get('c1')).toBe(1);
     expect(a.depth.get('x')).toBe(0);
     expect(a.parentKey.get('c2')).toBe('p1');
+  });
+});
+
+describe('automatically expanded bundles', () => {
+  const keys = ['b1', 'b2', 'b3'];
+
+  test('opens only the toggled bundles by default', () => {
+    expect([...expandedBundles(false, keys, new Set(['b2']))]).toEqual(['b2']);
+  });
+
+  test('opens all but the closed ones when the setting is on, also new bundles', () => {
+    expect([...expandedBundles(true, keys, new Set(['b2']))]).toEqual(['b1', 'b3']);
+    expect([...expandedBundles(true, [...keys, 'b4'], new Set(['b2']))]).toEqual(['b1', 'b3', 'b4']);
   });
 });

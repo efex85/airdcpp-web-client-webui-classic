@@ -363,6 +363,11 @@ both for the home screen of Apple devices as well. Browsers use these when you a
 app of Firefox on the Windows taskbar or a shortcut on the home screen of a phone.
 
 - Add the app after you have logged in and saved your choices.
+- The manifest asks for a window of its own (`display: standalone`). Without it, Chrome reported the page as not
+  installable and only made a shortcut that opened a browser tab; with it, Chrome reports no problems, so it offers to
+  install the page as an app with its own window and icon. This was checked with Chrome; browsers built on Chromium,
+  such as Helium, use the same code. On a phone, the web UI opens from the home screen without the address bar. If
+  you made a shortcut earlier, remove it and install the page again.
 - An app keeps the name and icon that it was made with. To change them, remove the app and add it again. In Firefox,
   click the web app button in the address bar of the app's only window: this moves the page back into Firefox and
   removes the app. Reload the page there, and add it to the taskbar again. This also applies to an app that was made
@@ -389,6 +394,14 @@ app of Firefox on the Windows taskbar or a shortcut on the home screen of a phon
 | TV schedule: on or off, local time, search quality, My shows | "Ignore TTH searches" of Search Spy                                   |
 |                                                              | the sources, filters and "Only my shows" of the TV schedule           |
 
+**Syncing the browser settings.** Under **Settings → View → Advanced → Miscellaneous**, *Sync the browser settings
+through the client* makes the settings of the browser (notifications, text sizes, chat font, timestamps, tab
+position, default search type and the other settings of those pages) the same in every browser where it is on. When it
+is turned on, settings that another browser has already shared replace those of this browser; the first browser to
+turn it on shares its own. A browser where it is off keeps its own settings and doesn't change the shared ones. The
+choice itself is kept in each browser. The layout (tab order, column widths, pane sizes, places of the widgets) is
+still stored in each browser.
+
 The [ADL searches](#adl-search) and their two settings belong to the client, so they are the same for all web users.
 
 Synced data is stored by the client in `WebUserData.json` in its configuration directory. It isn't encrypted.
@@ -413,7 +426,9 @@ Downloads are grouped by bundle, as in the Windows client. A bundle (a folder, o
 both as bundles) has one row with the progress of the whole bundle, the combined speed of its connections, the time
 left, the size, the number of connections and either the user or the number of users, and the transfers (one for each
 connection, with the user and the file that is being downloaded) are listed below it. Bundles are collapsed until
-they are opened: with the arrow in front of the row, a double click on it, **Enter**, or the **Right** and **Left**
+they are opened, unless **Automatically expand bundles in the transfer view** is on (Settings → View → Advanced →
+Miscellaneous, as in the Windows client; stored in the browser). Then every bundle starts opened, also new ones, and
+can still be closed. Bundles are opened and closed with the arrow in front of the row, a double click on it, **Enter**, or the **Right** and **Left**
 keys (Left on a transfer selects its bundle). The menu of a bundle row has the user actions when it has a single user,
 **Copy path**, **Search for directory**, **Force connection attempt (all)**, **Disconnect all**, **Expand all**,
 **Collapse all**, **Remove user from queue** and **Remove bundle from queue**; the menu of a transfer is as before.
@@ -450,6 +465,10 @@ shared folder by its name in the file list; a name with several folders opens a 
 or all. The same choices are in the **File** menu (on a phone: menu button → File → Refresh folder). Single folders
 can also be refreshed under **Settings → Sharing → Shared folders**. Refreshing requires the permission to edit
 the share.
+
+While a refresh runs, the status bar shows **Refreshing share** with a turning arrow, and **Refresh queued** while one
+waits for its turn. Its tooltip lists the folders that are being refreshed. It is shown to users who may view the
+share, whoever started the refresh, also when the client refreshes by itself.
 
 ## Filtering a file list
 
@@ -802,6 +821,20 @@ AIRDCPP_URL=http://127.0.0.1:5600 npm run dev    # development server, API reque
 npm test                                          # unit tests
 npm run build                                     # type check and production build in dist/
 ```
+
+**Browser tests** (`e2e/`, Playwright) run against a running client in Chromium: login, the status bar, the tab
+positions, the default search type, syncing of the browser settings between browsers, the menu of the folder tree,
+the disk space widget and whether the page can be installed as an app. GitHub runs them on every push against a
+freshly built image (`.github/workflows/e2e.yml`). To run them yourself:
+
+```sh
+npx playwright install chromium
+E2E_URL=http://127.0.0.1:5600/ E2E_USER=admin E2E_PASSWORD=... npm run e2e
+```
+
+`E2E_SHARE` (a folder as the client sees it) and `E2E_SHARE_LOCAL` (the same folder as the tests can write to it)
+turn on the tests that need a shared folder. The tests change settings of that web user, so use a test client.
+`E2E_CHROME` can point to an installed Chrome instead of the browser of Playwright.
 
 To use a build without Docker, start the daemon with `airdcppd --web-resources=/path/to/webui-classic/dist`.
 

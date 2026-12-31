@@ -13,6 +13,7 @@ import { sanitizeMyShows, type MyShow } from '../lib/tvShows';
 import { sanitizeTvSettings, TV_DEFAULTS, type TvSettings } from '../lib/tvSettings';
 import { DEFAULT_WIDGETS, MAX_NOTE_LENGTH, sanitizeWidgets, type HomeWidgets } from '../lib/widgets';
 import { load, save } from '../lib/storage';
+import { sanitizeSynced, type LocalSettings } from './localSettings';
 
 export const startupDoc = new SyncedDoc<StartupSettings>({
   key: 'classic_startup',
@@ -78,6 +79,14 @@ export const myShowsDoc = new SyncedDoc<MyShow[]>({
   merge,
 });
 
+/** The settings of the browsers that have syncing turned on; empty until a browser has shared them */
+export const browserSettingsDoc = new SyncedDoc<Partial<LocalSettings>>({
+  key: 'classic_browser_settings',
+  defaults: {},
+  sanitize: sanitizeSynced,
+  merge,
+});
+
 const noteDocs = new Map<string, SyncedDoc<string>>();
 
 interface Connection {
@@ -98,6 +107,7 @@ const settingsDocs = [
   quickDoc,
   tvDoc,
   myShowsDoc,
+  browserSettingsDoc,
 ] as SyncedDoc<any>[];
 const fixed = [...settingsDocs, widgetsDoc] as SyncedDoc<any>[];
 const allDocs = (): SyncedDoc<any>[] => [...fixed, ...noteDocs.values()];

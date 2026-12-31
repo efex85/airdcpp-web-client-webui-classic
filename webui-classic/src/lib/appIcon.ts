@@ -66,8 +66,9 @@ export const pngSize = (address: string): { width: number; height: number } => {
 
 /**
  * The web app manifest as a data address. Browsers read it when the web UI is added as an app with its own window and
- * icon (Firefox takes the name and the icon from it, not from the tab). It states no "display", so that browsers
- * behave as they did before in everything else.
+ * icon (Firefox takes the name and the icon from it, not from the tab). With "standalone", Chrome and the browsers
+ * built on it install it as an app with its own window (without it they only make a shortcut that opens a tab, with a
+ * generic icon), and a phone opens it from the home screen without the address bar.
  *
  * @param start the address of the web UI; a manifest of this kind needs complete addresses
  * @param icon address of the picture, with its size
@@ -82,8 +83,13 @@ export const webManifest = (
     name,
     // For places with little room, such as under an icon on a phone
     short_name: name === DEFAULT_APP_NAME ? 'AirDC++' : name,
+    // Keeps the app the same one when the name or the icon is changed
+    id: start,
     start_url: start,
     scope: start,
+    display: 'standalone',
+    background_color: '#1f1d23',
+    theme_color: '#1f1d23',
     icons: [
       {
         src: icon.src,

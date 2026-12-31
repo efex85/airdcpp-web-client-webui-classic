@@ -7,6 +7,7 @@ import {
   NOTIFICATION_DEFINITIONS,
   saveLocalSettings,
   SEARCH_TYPE_DEFINITION,
+  SYNC_DEFINITION,
   TAB_POSITION_DEFINITION,
   useLocalSettings,
 } from '../../../store/localSettings';
@@ -21,7 +22,16 @@ export const useLocalForm = (definitions: SettingDefinition[]) =>
     save: async (changed) => saveLocalSettings(changed),
   });
 
-const LocalNote = () => <Note>The settings on this page are stored in this browser.</Note>;
+export const LocalNote = () => {
+  const synced = useLocalSettings((s) => s.sync_browser_settings);
+  return (
+    <Note>
+      {synced
+        ? 'The settings on this page are stored in this browser and synced with your other browsers that have syncing on (Miscellaneous).'
+        : 'The settings on this page are stored in this browser. Miscellaneous has the choice to sync them.'}
+    </Note>
+  );
+};
 
 const BrowserPermission = () => {
   const [state, setState] = useState(nativeState);
@@ -68,7 +78,7 @@ export const NotificationsPage = withSearch(Notifications, {
   items: [...localEntries(NOTIFICATION_DEFINITIONS), { title: 'Notifications of the browser', words: 'allow' }],
 });
 
-const BROWSER_DEFINITIONS = [TAB_POSITION_DEFINITION, SEARCH_TYPE_DEFINITION, ...MISC_DEFINITIONS];
+const BROWSER_DEFINITIONS = [SYNC_DEFINITION, TAB_POSITION_DEFINITION, SEARCH_TYPE_DEFINITION, ...MISC_DEFINITIONS];
 
 const BrowserMisc = () => {
   const form = useLocalForm(BROWSER_DEFINITIONS);
@@ -80,7 +90,7 @@ const BrowserMisc = () => {
   );
 };
 
-export const BrowserMiscPage = withSearch(BrowserMisc, { items: localEntries(BROWSER_DEFINITIONS), words: 'vertical tabs side search file type' });
+export const BrowserMiscPage = withSearch(BrowserMisc, { items: localEntries(BROWSER_DEFINITIONS), words: 'vertical tabs side search file type sync devices expand bundles' });
 
 const CACHE_KEYS = ['history_hub_messages', 'history_pm_messages', 'history_log_messages'];
 const SESSION_KEYS = ['history_hub_sessions', 'history_pm_sessions', 'history_filelist_sessions'];

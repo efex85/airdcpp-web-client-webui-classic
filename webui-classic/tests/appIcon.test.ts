@@ -135,8 +135,12 @@ describe('the web app manifest', () => {
     expect(read(webManifest(start, { src: `${start}assets/default.png`, width: 225, height: 225 }))).toEqual({
       name: 'AirDC++ Classic',
       short_name: 'AirDC++',
+      id: start,
       start_url: start,
       scope: start,
+      display: 'standalone',
+      background_color: '#1f1d23',
+      theme_color: '#1f1d23',
       icons: [{ src: `${start}assets/default.png`, sizes: '225x225', type: 'image/png' }],
     });
   });

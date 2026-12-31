@@ -1,3 +1,4 @@
+import type { ShareRefreshTask } from '../lib/shareRefresh';
 import { create } from 'zustand';
 import type {
   FilelistSession,
@@ -81,11 +82,15 @@ export interface AppState {
   stats: Partial<TransferStats>;
   hubStats: { total_users?: number; total_share?: number } | null;
   shareSize: number | null;
+  /** Share refreshes that are queued or running */
+  shareRefreshes: ShareRefreshTask[];
   away: AwayState;
 
   showTransfers: boolean;
   toasts: Toast[];
 }
+
+export type { ShareRefreshTask };
 
 /** Windows that are restored after reloading the page or logging in again */
 const STATIC_TABS = ['home', 'syslog', 'favorites', 'favorite_users', 'queue', 'adl', 'spy', 'tv', 'settings'];
@@ -113,6 +118,7 @@ export const useApp = create<AppState>(() => ({
   stats: {},
   hubStats: null,
   shareSize: null,
+  shareRefreshes: [],
   away: 'off',
   showTransfers: load('showTransfers', true),
   toasts: [],

@@ -14,6 +14,7 @@ import type {
   ViewFile,
 } from '../api/types';
 import { hasAccess } from '../lib/access';
+import { removeRefreshTask, updateRefreshTask } from '../lib/shareRefresh';
 import { awayState } from '../lib/away';
 import { load, save } from '../lib/storage';
 import { parseAuthInfo, PASSWORDS_ONLY, readSsoResult } from '../lib/sso';
@@ -33,6 +34,7 @@ import {
   toast,
   useApp,
   windowType,
+  type ShareRefreshTask,
 } from './app';
 import {
   appIconDoc,
@@ -204,6 +206,28 @@ const syncStats = async () => {
 
   refresh();
   timers.push(setInterval(refresh, 60_000));
+
+  if (hasAccess('share_view')) {
+    // The list is kept from the events: the client reports a completed refresh before it takes the task off its list,
+    // so the list fetched at that moment can still have it
+    const update = (change: (tasks: ShareRefreshTask[]) => ShareRefreshTask[]) =>
+      useApp.setState((s) => ({ shareRefreshes: change(s.shareRefreshes) }));
+    await Promise.all([
+      socket.listen('share', 'share_refresh_queued', (data: { task: ShareRefreshTask }) =>
+        update((tasks) => updateRefreshTask(tasks, data.task)),
+      ),
+      socket.listen('share', 'share_refresh_started', (data: { task: ShareRefreshTask }) =>
+        update((tasks) => updateRefreshTask(tasks, data.task)),
+      ),
+      socket.listen('share', 'share_refresh_completed', (data: { task: ShareRefreshTask }) => {
+        update((tasks) => removeRefreshTask(tasks, data.task));
+        refresh();
+      }),
+    ]);
+    socket
+      .get<ShareRefreshTask[]>('share/refresh/tasks')
+      .then((tasks) => useApp.setState({ shareRefreshes: Array.isArray(tasks) ? tasks : [] }), () => undefined);
+  }
 
   socket.get('transfers/stats').then((stats) => useApp.setState({ stats }), () => undefined);
   socket.get('system/away').then((data) => useApp.setState({ away: awayState(data.id) }), () => undefined);
